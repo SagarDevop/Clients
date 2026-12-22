@@ -156,7 +156,7 @@ export function ClientLayout() {
       </main>
 
       {/* Fixed Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E8EAF2] pb-[env(safe-area-inset-bottom)] select-none">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-x border-[#E8EAF2] rounded-t-2xl shadow-[0_-4px_16px_rgba(23,25,35,0.06)] pb-[env(safe-area-inset-bottom)] select-none">
         <div className="grid grid-cols-4 h-16 max-w-lg mx-auto">
           {CLIENT_NAV.map(({ to, label, icon: Icon, end }) => (
             <NavLink
