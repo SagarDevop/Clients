@@ -11,7 +11,7 @@ export const requireAuth = asyncHandler(async (req, _res, next) => {
   const authHeader = req.headers.authorization;
   const bearerToken =
     authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
-  const token = req.cookies?.[AUTH_COOKIE_NAME] || bearerToken;
+  const token = bearerToken || req.cookies?.[AUTH_COOKIE_NAME];
   if (!token) {
     throw new ApiError(401, 'Authentication required');
   }
