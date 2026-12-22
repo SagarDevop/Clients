@@ -371,3 +371,36 @@ export const resetClientPassword = asyncHandler(async (req, res) => {
     message: 'Client password reset successfully',
   });
 });
+
+export const deleteClient = asyncHandler(async (req, res) => {
+  const client = await Client.findById(req.params.id);
+  if (!client) {
+    throw new ApiError(404, 'Client not found');
+  }
+
+  const snapshot = {
+    businessName: client.businessName,
+    contactPerson: client.contactPerson,
+    userId: client.userId,
+  };
+
+  await Promise.all([
+    Deliverable.deleteMany({ clientId: client._id }),
+    MonthlySubscription.deleteMany({ clientId: client._id }),
+    Client.deleteOne({ _id: client._id }),
+    User.deleteOne({ _id: client.userId }),
+  ]);
+
+  await recordActivity({
+    actorId: req.user._id,
+    clientId: null,
+    action: 'CLIENT_DELETED',
+    oldValue: snapshot,
+    description: `Permanently deleted client "${snapshot.businessName}" and all associated records`,
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Client "${snapshot.businessName}" permanently deleted`,
+  });
+});

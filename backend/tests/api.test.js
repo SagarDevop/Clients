@@ -497,5 +497,20 @@ describe('Client Portal API Integration Tests', () => {
       adminWs.close();
       clientAWs.close();
     });
+
+    it('permanently deletes a client along with user, subscriptions, and deliverables', async () => {
+      const delRes = await adminAgent
+        .delete(`/api/v1/admin/clients/${clientBId}`)
+        .set('x-csrf-token', adminCsrf);
+      expect(delRes.status).toBe(200);
+
+      const getRes = await adminAgent.get(`/api/v1/admin/clients/${clientBId}`);
+      expect(getRes.status).toBe(404);
+
+      const loginRes = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: clientBEmail, password: clientBPassword });
+      expect(loginRes.status).toBe(401);
+    });
   });
 });

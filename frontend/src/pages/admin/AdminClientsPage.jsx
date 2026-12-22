@@ -13,6 +13,7 @@ import {
   Users,
   Copy,
   ArrowRight,
+  Trash2,
 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
@@ -62,6 +63,7 @@ export function AdminClientsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
   const [statusTarget, setStatusTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [credentialsModal, setCredentialsModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -168,6 +170,21 @@ export function AdminClientsPage() {
   const copyText = (text) => {
     navigator.clipboard.writeText(text);
     toast.success('Copied to clipboard');
+  };
+
+  const handleDeleteClient = async () => {
+    if (!deleteTarget) return;
+    setSubmitting(true);
+    try {
+      await api.delete(`/admin/clients/${deleteTarget._id}`);
+      setClients((prev) => prev.filter((c) => c._id !== deleteTarget._id));
+      toast.success(`Deleted "${deleteTarget.businessName}" permanently`);
+      setDeleteTarget(null);
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -306,6 +323,17 @@ export function AdminClientsPage() {
                       ) : (
                         <UserCheck className="w-3.5 h-3.5 text-[#16A34A]" />
                       )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteTarget(c);
+                      }}
+                      className="p-1.5 text-[#64748B] hover:text-[#DC2626] rounded hover:bg-[#FEE2E2]/50"
+                      title="Delete client permanently"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-[#172B4D]">
@@ -541,6 +569,18 @@ export function AdminClientsPage() {
             ? `Deactivating "${statusTarget?.businessName}" will immediately prevent them from logging into the Client Portal.`
             : `Reactivating "${statusTarget?.businessName}" will restore their Client Portal login access.`
         }
+      />
+
+      {/* Permanent Delete Confirm Dialog */}
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDeleteClient}
+        loading={submitting}
+        title="Delete Client Permanently"
+        variant="danger"
+        confirmLabel="Yes, Delete Forever"
+        message={`Are you sure you want to permanently delete "${deleteTarget?.businessName}"? This will remove their login account, all monthly subscriptions, and all deliverables. This action cannot be undone.`}
       />
     </div>
   );

@@ -30,6 +30,7 @@ import {
   updateClient,
   updateClientStatus,
   resetClientPassword,
+  deleteClient,
 } from '../../controllers/adminClientController.js';
 import {
   createPackage,
@@ -76,6 +77,7 @@ router.get('/clients/:id', getClientById);
 router.patch('/clients/:id', validateBody(updateClientSchema), updateClient);
 router.patch('/clients/:id/status', validateBody(updateClientStatusSchema), updateClientStatus);
 router.post('/clients/:id/reset-password', validateBody(resetClientPasswordSchema), resetClientPassword);
+router.delete('/clients/:id', deleteClient);
 
 // Packages
 router.post('/packages', validateBody(createPackageSchema), createPackage);
