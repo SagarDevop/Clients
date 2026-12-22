@@ -9,6 +9,8 @@ export const createClientSchema = z.object({
   logo: z.string().trim().max(500).optional().default(''),
   status: z.enum(['active', 'inactive']).optional().default('active'),
   packageId: z.string().min(1, 'Initial package is required'),
+  monthlyFee: z.coerce.number().min(0, 'Package price cannot be negative').max(100000000).optional().default(0),
+  currency: z.string().trim().min(1).max(10).optional().default('INR'),
   initialPassword: z.string().min(8, 'Password must be at least 8 characters').max(128).optional(),
 });
 

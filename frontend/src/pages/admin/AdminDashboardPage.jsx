@@ -21,10 +21,11 @@ import {
 } from 'recharts';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS, DELIVERABLE_TYPE_LABELS } from '../../utils/constants';
-import { getCurrentMonthYearIST, getMonthLabel, formatDate } from '../../utils/formatters';
+import { getCurrentMonthYearIST, getMonthLabel, formatDate, formatDateTime } from '../../utils/formatters';
 import { CardSkeleton, TableSkeleton } from '../../components/common/LoadingSkeleton';
-import { StatusBadge } from '../../components/common/Badge';
+import { StatusBadge, Badge } from '../../components/common/Badge';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -36,17 +37,21 @@ export function AdminDashboardPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [data, setData] = useState(null);
+  const [feedbacks, setFeedbacks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [approvingId, setApprovingId] = useState(null);
   const toast = useToast();
+  const { subscribe } = useWebSocket();
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.get('/admin/dashboard', {
-        params: { month, year, search, status },
-      });
-      setData(res.data.data);
+      const [dashRes, fbRes] = await Promise.all([
+        api.get('/admin/dashboard', { params: { month, year, search, status } }),
+        api.get('/admin/feedback'),
+      ]);
+      setData(dashRes.data.data);
+      setFeedbacks(fbRes.data.data);
     } catch (err) {
       toast.error(err.message);
     } finally {
@@ -57,6 +62,26 @@ export function AdminDashboardPage() {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  useEffect(() => {
+    return subscribe((msg) => {
+      if (msg.event === 'feedback:created' && msg.data?.feedback) {
+        setFeedbacks((prev) => [msg.data.feedback, ...prev]);
+      }
+    });
+  }, [subscribe]);
+
+  const handleMarkFeedbackReviewed = async (id) => {
+    try {
+      await api.patch(`/admin/feedback/${id}/review`);
+      setFeedbacks((prev) =>
+        prev.map((f) => (f._id === id ? { ...f, status: 'REVIEWED' } : f))
+      );
+      toast.success('Feedback marked as reviewed');
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
 
   const handleQuickApproveDeliverable = async (id) => {
     setApprovingId(id);
@@ -417,6 +442,59 @@ export function AdminDashboardPage() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </div>
+
+      {/* Client Feedback */}
+      <div className="bg-white border border-[#E2E8F0] rounded-lg">
+        <div className="px-4 py-3 border-b border-[#E2E8F0]">
+          <h2 className="text-sm font-semibold text-[#172B4D]">Client Feedback</h2>
+          <p className="text-xs text-[#64748B]">
+            Messages submitted from Client Portal feedback boxes.
+          </p>
+        </div>
+        {feedbacks.length === 0 ? (
+          <div className="p-6 text-center text-xs text-[#64748B]">
+            No client feedback submitted yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E2E8F0]">
+            {feedbacks.slice(0, 10).map((fb) => (
+              <div
+                key={fb._id}
+                className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-[#172B4D]">
+                      {fb.clientId?.businessName || 'Client'}
+                    </span>
+                    {fb.rating && (
+                      <span className="text-xs font-medium text-[#D97706]">
+                        {fb.rating}/5 ★
+                      </span>
+                    )}
+                    <Badge variant={fb.status === 'REVIEWED' ? 'success' : 'warning'}>
+                      {fb.status}
+                    </Badge>
+                    <span className="text-[11px] text-[#64748B]">
+                      {formatDateTime(fb.createdAt)}
+                    </span>
+                  </div>
+                  <p className="text-sm text-[#334155]">{fb.message}</p>
+                </div>
+                {fb.status === 'NEW' && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleMarkFeedbackReviewed(fb._id)}
+                  >
+                    Mark Reviewed
+                  </Button>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

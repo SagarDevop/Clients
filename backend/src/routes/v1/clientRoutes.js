@@ -6,6 +6,8 @@ import {
   getClientDeliverables,
   getClientActivity,
   getClientProfile,
+  createClientFeedback,
+  listClientFeedback,
 } from '../../controllers/clientController.js';
 
 const router = Router();
@@ -17,5 +19,7 @@ router.get('/subscription', getClientSubscription);
 router.get('/deliverables', getClientDeliverables);
 router.get('/activity', getClientActivity);
 router.get('/profile', getClientProfile);
+router.post('/feedback', createClientFeedback);
+router.get('/feedback', listClientFeedback);
 
 export default router;

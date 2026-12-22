@@ -18,7 +18,7 @@ import { ClientLayout } from './components/layout/ClientLayout';
 import { ClientOverviewPage } from './pages/client/ClientOverviewPage';
 import { ClientDeliverablesPage } from './pages/client/ClientDeliverablesPage';
 import { ClientActivityPage } from './pages/client/ClientActivityPage';
-import { ClientAccountPage } from './pages/client/ClientAccountPage';
+import { ClientFeedbackPage } from './pages/client/ClientFeedbackPage';
 
 export function App() {
   return (
@@ -59,7 +59,7 @@ export function App() {
                 <Route index element={<ClientOverviewPage />} />
                 <Route path="deliverables" element={<ClientDeliverablesPage />} />
                 <Route path="activity" element={<ClientActivityPage />} />
-                <Route path="account" element={<ClientAccountPage />} />
+                <Route path="feedback" element={<ClientFeedbackPage />} />
               </Route>
 
               <Route path="*" element={<Navigate to="/login" replace />} />

@@ -28,6 +28,8 @@ export async function ensureMonthlySubscription({
   packageId,
   month,
   year,
+  monthlyFee = 0,
+  currency = 'INR',
   actorId = null,
   session = null,
 }) {
@@ -50,6 +52,14 @@ export async function ensureMonthlySubscription({
     storySubmittedCount: 0,
     storyApprovedCount: 0,
     storyApprovalStatus: 'NONE',
+    payment: {
+      monthlyFee: Number(monthlyFee) || 0,
+      amountPaid: 0,
+      currency: currency || 'INR',
+      paymentStatus: 'UNPAID',
+      paymentNote: '',
+      updatedAt: monthlyFee > 0 ? new Date() : null,
+    },
     subscriptionStatus: 'ACTIVE',
   };
 

@@ -1,6 +1,9 @@
 import { MonthlySubscription } from '../models/MonthlySubscription.js';
 import { Deliverable } from '../models/Deliverable.js';
+import { Feedback } from '../models/Feedback.js';
 import { calculateSubscriptionProgress } from '../services/progressService.js';
+import { broadcastPortalEvent } from '../services/wsService.js';
+import { ApiError } from '../utils/ApiError.js';
 import { getCurrentISTDateParts, getMonthName } from '../utils/dateUtils.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -286,5 +289,59 @@ export const getClientProfile = asyncHandler(async (req, res) => {
       status: client.status,
       joinedAt: client.joinedAt,
     },
+  });
+});
+
+export const createClientFeedback = asyncHandler(async (req, res) => {
+  const message = (req.body?.message || '').trim();
+  if (message.length < 3) {
+    throw new ApiError(400, 'Please enter at least 3 characters of feedback');
+  }
+
+  const rawRating = req.body?.rating;
+  const rating =
+    rawRating !== undefined && rawRating !== null && rawRating !== ''
+      ? Math.min(5, Math.max(1, Number(rawRating)))
+      : null;
+
+  const feedback = await Feedback.create({
+    clientId: req.client._id,
+    userId: req.user._id,
+    message,
+    rating: Number.isNaN(rating) ? null : rating,
+    status: 'NEW',
+  });
+
+  broadcastPortalEvent({
+    clientId: req.client._id,
+    event: 'feedback:created',
+    adminPayload: {
+      feedback: {
+        ...feedback.toJSON(),
+        clientId: {
+          _id: req.client._id,
+          businessName: req.client.businessName,
+          contactPerson: req.client.contactPerson,
+        },
+      },
+    },
+    clientPayload: null,
+  });
+
+  res.status(201).json({
+    success: true,
+    data: feedback,
+  });
+});
+
+export const listClientFeedback = asyncHandler(async (req, res) => {
+  const items = await Feedback.find({ clientId: req.client._id })
+    .sort({ createdAt: -1 })
+    .limit(30)
+    .lean();
+
+  res.status(200).json({
+    success: true,
+    data: items,
   });
 });

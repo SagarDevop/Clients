@@ -33,6 +33,8 @@ const createClientSchema = z.object({
   phone: z.string().optional(),
   businessCategory: z.string().optional(),
   packageId: z.string().min(1, 'Please select a package'),
+  monthlyFee: z.coerce.number().min(0, 'Price cannot be negative').optional().default(0),
+  currency: z.enum(['INR', 'USD', 'EUR']).optional().default('INR'),
   status: z.enum(['active', 'inactive']).default('active'),
   initialPassword: z
     .string()
@@ -98,7 +100,7 @@ export function AdminClientsPage() {
 
   const createForm = useForm({
     resolver: zodResolver(createClientSchema),
-    defaultValues: { status: 'active', packageId: '' },
+    defaultValues: { status: 'active', packageId: '', monthlyFee: 0, currency: 'INR' },
   });
 
   const editForm = useForm({
@@ -113,7 +115,7 @@ export function AdminClientsPage() {
       }
       const res = await api.post('/admin/clients', payload);
       setCreateOpen(false);
-      createForm.reset({ status: 'active', packageId: '', initialPassword: '' });
+      createForm.reset({ status: 'active', packageId: '', monthlyFee: 0, currency: 'INR', initialPassword: '' });
       setCredentialsModal({
         title: 'Client Created Successfully',
         email: res.data.data.user.email,
@@ -465,6 +467,32 @@ export function AdminClientsPage() {
                 {createForm.formState.errors.packageId.message}
               </p>
             )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1">Currency</label>
+              <select
+                className="w-full h-9 px-2.5 text-sm border border-[#E2E8F0] rounded-md bg-white"
+                {...createForm.register('currency')}
+              >
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+              </select>
+            </div>
+            <div className="col-span-2">
+              <label className="block text-xs font-medium text-[#334155] mb-1">
+                Monthly Package Price (visible to client)
+              </label>
+              <input
+                type="number"
+                min="0"
+                placeholder="e.g. 15000"
+                className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+                {...createForm.register('monthlyFee')}
+              />
+            </div>
           </div>
 
           <div>

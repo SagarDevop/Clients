@@ -67,6 +67,7 @@ import {
   updateStorySlot,
 } from '../../controllers/adminStoryController.js';
 import { listActivityLogs } from '../../controllers/adminActivityController.js';
+import { listFeedback, markFeedbackReviewed } from '../../controllers/adminFeedbackController.js';
 
 const router = Router();
 
@@ -116,5 +117,9 @@ router.delete('/deliverables/:id', deleteDeliverable);
 
 // Activity Logs
 router.get('/activity-logs', listActivityLogs);
+
+// Client Feedback
+router.get('/feedback', listFeedback);
+router.patch('/feedback/:id/review', markFeedbackReviewed);
 
 export default router;

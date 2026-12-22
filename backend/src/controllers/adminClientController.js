@@ -22,6 +22,8 @@ export const createClient = asyncHandler(async (req, res) => {
     logo,
     status,
     packageId,
+    monthlyFee,
+    currency,
     initialPassword,
   } = req.body;
 
@@ -80,6 +82,8 @@ export const createClient = asyncHandler(async (req, res) => {
         packageId: pkg._id,
         month,
         year,
+        monthlyFee,
+        currency,
         actorId: req.user._id,
         session,
       });
@@ -122,6 +126,8 @@ export const createClient = asyncHandler(async (req, res) => {
           packageId: pkg._id,
           month,
           year,
+          monthlyFee,
+          currency,
           actorId: req.user._id,
         });
         createdSubscription = subResult.subscription;

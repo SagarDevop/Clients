@@ -112,6 +112,10 @@ export const getMe = asyncHandler(async (req, res) => {
 });
 
 export const changePassword = asyncHandler(async (req, res) => {
+  if (req.user.role !== 'admin') {
+    throw new ApiError(403, 'Password changes are managed by your agency admin.');
+  }
+
   const { currentPassword, newPassword } = req.body;
   const user = await User.findById(req.user._id).select('+password');
 

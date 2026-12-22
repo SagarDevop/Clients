@@ -136,6 +136,8 @@ describe('Client Portal API Integration Tests', () => {
           phone: '+91 9876543210',
           businessCategory: 'Wellness',
           packageId: growthPackageId,
+          monthlyFee: 15000,
+          currency: 'INR',
         });
 
       expect(res.status).toBe(201);
@@ -143,6 +145,7 @@ describe('Client Portal API Integration Tests', () => {
       clientAPassword = res.body.data.initialPassword;
       expect(clientAPassword).toBeTruthy();
       expect(res.body.data.subscription.packageSnapshot.reels).toBe(10);
+      expect(res.body.data.subscription.payment.monthlyFee).toBe(15000);
     });
 
     it('rejects duplicate client email', async () => {
@@ -546,6 +549,31 @@ describe('Client Portal API Integration Tests', () => {
       expect(clientDash.status).toBe(200);
       expect(clientDash.body.data.subscription.payment.amountPaid).toBe(12000);
       expect(clientDash.body.data.subscription.payment.monthlyFee).toBe(20000);
+    });
+
+    it('blocks client from changing their own password and supports client feedback box', async () => {
+      const pwRes = await clientAAgent
+        .patch('/api/v1/auth/change-password')
+        .set('x-csrf-token', clientACsrf)
+        .send({ currentPassword: clientAPassword, newPassword: 'NewPassword123!' });
+      expect(pwRes.status).toBe(403);
+
+      const fbRes = await clientAAgent
+        .post('/api/v1/client/feedback')
+        .set('x-csrf-token', clientACsrf)
+        .send({ message: 'Great work on December reels!', rating: 5 });
+      expect(fbRes.status).toBe(201);
+      expect(fbRes.body.data.status).toBe('NEW');
+
+      const adminFbList = await adminAgent.get('/api/v1/admin/feedback');
+      expect(adminFbList.status).toBe(200);
+      expect(adminFbList.body.data.length).toBeGreaterThan(0);
+
+      const reviewRes = await adminAgent
+        .patch(`/api/v1/admin/feedback/${fbRes.body.data._id}/review`)
+        .set('x-csrf-token', adminCsrf);
+      expect(reviewRes.status).toBe(200);
+      expect(reviewRes.body.data.status).toBe('REVIEWED');
     });
   });
 });
