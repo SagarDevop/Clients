@@ -4,6 +4,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
+import { ApiError } from './utils/ApiError.js';
 import { verifyCsrf } from './middleware/csrf.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import v1Routes from './routes/v1/index.js';
@@ -25,7 +26,7 @@ export function createApp() {
         if (!normalized || allowedOrigins.includes(normalized)) {
           callback(null, true);
         } else {
-          callback(new Error('Not allowed by CORS'));
+          callback(new ApiError(403, `Origin ${origin} not allowed by CORS`));
         }
       },
       credentials: true,

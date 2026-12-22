@@ -39,14 +39,14 @@ export const login = asyncHandler(async (req, res) => {
 
   let clientProfile = null;
   if (user.role === 'client') {
-    clientProfile = await Client.findOne({ userId: user._id }).populate('defaultPackageId', 'name');
+    clientProfile = await Client.findOne({ userId: user._id }).lean();
     if (!clientProfile || clientProfile.status !== 'active') {
       throw new ApiError(403, 'Client account is inactive. Please contact the agency.');
     }
   }
 
-  user.lastLoginAt = new Date();
-  await user.save();
+  const now = new Date();
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: now } });
 
   const token = signAuthToken(user);
   setAuthCookie(res, token);
@@ -60,7 +60,7 @@ export const login = asyncHandler(async (req, res) => {
         email: user.email,
         role: user.role,
         isActive: user.isActive,
-        lastLoginAt: user.lastLoginAt,
+        lastLoginAt: now,
       },
       client: clientProfile,
       csrfToken,

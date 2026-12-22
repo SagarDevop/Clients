@@ -33,6 +33,10 @@ const createClientSchema = z.object({
   businessCategory: z.string().optional(),
   packageId: z.string().min(1, 'Please select a package'),
   status: z.enum(['active', 'inactive']).default('active'),
+  initialPassword: z
+    .string()
+    .refine((v) => !v || v.length >= 8, 'Password must be at least 8 characters')
+    .optional(),
 });
 
 const editClientSchema = z.object({
@@ -64,6 +68,8 @@ export function AdminClientsPage() {
   const [editingClient, setEditingClient] = useState(null);
   const [statusTarget, setStatusTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [resetTarget, setResetTarget] = useState(null);
+  const [customResetPassword, setCustomResetPassword] = useState('');
   const [credentialsModal, setCredentialsModal] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -100,9 +106,13 @@ export function AdminClientsPage() {
 
   const handleCreate = async (values) => {
     try {
-      const res = await api.post('/admin/clients', values);
+      const payload = { ...values };
+      if (!payload.initialPassword?.trim()) {
+        delete payload.initialPassword;
+      }
+      const res = await api.post('/admin/clients', payload);
       setCreateOpen(false);
-      createForm.reset({ status: 'active', packageId: '' });
+      createForm.reset({ status: 'active', packageId: '', initialPassword: '' });
       setCredentialsModal({
         title: 'Client Created Successfully',
         email: res.data.data.user.email,
@@ -153,17 +163,34 @@ export function AdminClientsPage() {
     }
   };
 
-  const handleResetPassword = async (e, client) => {
+  const openResetPasswordModal = (e, client) => {
     e.stopPropagation();
+    setCustomResetPassword('');
+    setResetTarget(client);
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+    setSubmitting(true);
     try {
-      const res = await api.post(`/admin/clients/${client._id}/reset-password`, {});
+      const payload = customResetPassword.trim()
+        ? { newPassword: customResetPassword.trim() }
+        : {};
+      const res = await api.post(`/admin/clients/${resetTarget._id}/reset-password`, payload);
+      const targetEmail = resetTarget.userId?.email;
+      const targetName = resetTarget.businessName;
+      setResetTarget(null);
+      setCustomResetPassword('');
       setCredentialsModal({
-        title: `Password Reset: ${client.businessName}`,
-        email: client.userId?.email,
+        title: `Password Reset: ${targetName}`,
+        email: targetEmail,
         password: res.data.data.temporaryPassword,
       });
     } catch (err) {
       toast.error(err.message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -303,9 +330,9 @@ export function AdminClientsPage() {
                     </button>
                     <button
                       type="button"
-                      onClick={(e) => handleResetPassword(e, c)}
+                      onClick={(e) => openResetPasswordModal(e, c)}
                       className="p-1.5 text-[#64748B] hover:text-[#172B4D] rounded hover:bg-[#F1F5F9]"
-                      title="Reset password"
+                      title="Set or reset password"
                     >
                       <KeyRound className="w-3.5 h-3.5" />
                     </button>
@@ -435,6 +462,23 @@ export function AdminClientsPage() {
             {createForm.formState.errors.packageId && (
               <p className="text-xs text-[#DC2626] mt-1">
                 {createForm.formState.errors.packageId.message}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1">
+              Initial Password (optional — leave blank to auto-generate)
+            </label>
+            <input
+              type="text"
+              placeholder="Min 8 characters or leave blank"
+              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+              {...createForm.register('initialPassword')}
+            />
+            {createForm.formState.errors.initialPassword && (
+              <p className="text-xs text-[#DC2626] mt-1">
+                {createForm.formState.errors.initialPassword.message}
               </p>
             )}
           </div>
@@ -570,6 +614,41 @@ export function AdminClientsPage() {
             : `Reactivating "${statusTarget?.businessName}" will restore their Client Portal login access.`
         }
       />
+
+      {/* Set / Reset Client Password Modal */}
+      <Modal
+        isOpen={Boolean(resetTarget)}
+        onClose={() => setResetTarget(null)}
+        title={`Set Password: ${resetTarget?.businessName || ''}`}
+        maxWidth="max-w-md"
+      >
+        <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
+          <p className="text-xs text-[#64748B]">
+            Enter a custom password for <strong>{resetTarget?.userId?.email}</strong>, or leave blank to auto-generate one.
+          </p>
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1">
+              New Password (optional, min 8 chars)
+            </label>
+            <input
+              type="text"
+              minLength={8}
+              placeholder="Leave blank to auto-generate"
+              value={customResetPassword}
+              onChange={(e) => setCustomResetPassword(e.target.value)}
+              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="secondary" onClick={() => setResetTarget(null)} disabled={submitting}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={submitting}>
+              {customResetPassword.trim() ? 'Set Password' : 'Auto-Generate Password'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Permanent Delete Confirm Dialog */}
       <ConfirmDialog

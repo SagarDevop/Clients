@@ -45,6 +45,9 @@ export function errorHandler(err, _req, res, _next) {
   }
 
   const statusCode = err.statusCode || 500;
+  if (statusCode >= 500) {
+    console.error('[API 500 Error]', err);
+  }
   const message = statusCode >= 500 && env.isProd ? 'Internal server error' : err.message || 'Internal server error';
 
   return res.status(statusCode).json({
