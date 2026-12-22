@@ -22,6 +22,11 @@ const deliverableSchema = new mongoose.Schema(
       enum: DELIVERABLE_TYPES,
       required: true,
     },
+    customServiceName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     slotNumber: {
       type: Number,
       min: 1,
@@ -95,7 +100,7 @@ const deliverableSchema = new mongoose.Schema(
 deliverableSchema.index({ subscriptionId: 1, status: 1 });
 deliverableSchema.index({ clientId: 1, status: 1 });
 deliverableSchema.index(
-  { subscriptionId: 1, type: 1, slotNumber: 1 },
+  { subscriptionId: 1, type: 1, customServiceName: 1, slotNumber: 1 },
   { unique: true, partialFilterExpression: { slotNumber: { $type: 'number' } } }
 );
 

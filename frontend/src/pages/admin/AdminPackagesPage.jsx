@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Edit2, PowerOff, Package as PackageIcon } from 'lucide-react';
+import { Plus, Edit2, PowerOff, Package as PackageIcon, Trash2 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
@@ -17,7 +17,6 @@ const packageSchema = z.object({
   description: z.string().optional(),
   reels: z.coerce.number().int().min(0),
   staticPosts: z.coerce.number().int().min(0),
-  carousels: z.coerce.number().int().min(0),
   stories: z.coerce.number().int().min(0),
   other: z.coerce.number().int().min(0),
 });
@@ -27,6 +26,7 @@ export function AdminPackagesPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [customServices, setCustomServices] = useState([]);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [processing, setProcessing] = useState(false);
   const toast = useToast();
@@ -54,7 +54,6 @@ export function AdminPackagesPage() {
       description: '',
       reels: 12,
       staticPosts: 10,
-      carousels: 2,
       stories: 30,
       other: 0,
     },
@@ -62,12 +61,12 @@ export function AdminPackagesPage() {
 
   const openCreate = () => {
     setEditing(null);
+    setCustomServices([]);
     form.reset({
       name: '',
       description: '',
       reels: 12,
       staticPosts: 10,
-      carousels: 2,
       stories: 30,
       other: 0,
     });
@@ -76,28 +75,51 @@ export function AdminPackagesPage() {
 
   const openEdit = (pkg) => {
     setEditing(pkg);
+    setCustomServices(
+      Array.isArray(pkg.deliverables?.customServices)
+        ? pkg.deliverables.customServices.map((c) => ({ name: c.name, count: c.count }))
+        : []
+    );
     form.reset({
       name: pkg.name,
       description: pkg.description || '',
       reels: pkg.deliverables.reels,
       staticPosts: pkg.deliverables.staticPosts,
-      carousels: pkg.deliverables.carousels,
       stories: pkg.deliverables.stories,
       other: pkg.deliverables.other,
     });
     setModalOpen(true);
   };
 
+  const addCustomField = () => {
+    setCustomServices((prev) => [...prev, { name: '', count: 1 }]);
+  };
+
+  const updateCustomField = (idx, key, value) => {
+    setCustomServices((prev) =>
+      prev.map((item, i) => (i === idx ? { ...item, [key]: value } : item))
+    );
+  };
+
+  const removeCustomField = (idx) => {
+    setCustomServices((prev) => prev.filter((_, i) => i !== idx));
+  };
+
   const onSubmit = async (values) => {
+    const validCustom = customServices
+      .map((c) => ({ name: c.name.trim(), count: Math.max(0, Number(c.count) || 0) }))
+      .filter((c) => c.name.length > 0);
+
     const payload = {
       name: values.name,
       description: values.description || '',
       deliverables: {
         reels: values.reels,
         staticPosts: values.staticPosts,
-        carousels: values.carousels,
+        carousels: 0,
         stories: values.stories,
         other: values.other,
+        customServices: validCustom,
       },
     };
     try {
@@ -175,6 +197,10 @@ export function AdminPackagesPage() {
 
                 <div className="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-[#E2E8F0] text-xs">
                   <div className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded">
+                    <span className="text-[#64748B]">Stories</span>
+                    <span className="font-semibold text-[#172B4D]">{pkg.deliverables.stories}</span>
+                  </div>
+                  <div className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded">
                     <span className="text-[#64748B]">Reels</span>
                     <span className="font-semibold text-[#172B4D]">{pkg.deliverables.reels}</span>
                   </div>
@@ -185,19 +211,18 @@ export function AdminPackagesPage() {
                     </span>
                   </div>
                   <div className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded">
-                    <span className="text-[#64748B]">Carousels</span>
-                    <span className="font-semibold text-[#172B4D]">
-                      {pkg.deliverables.carousels}
-                    </span>
-                  </div>
-                  <div className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded">
-                    <span className="text-[#64748B]">Stories</span>
-                    <span className="font-semibold text-[#172B4D]">{pkg.deliverables.stories}</span>
-                  </div>
-                  <div className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded col-span-2">
-                    <span className="text-[#64748B]">Other Services</span>
+                    <span className="text-[#64748B]">Other</span>
                     <span className="font-semibold text-[#172B4D]">{pkg.deliverables.other}</span>
                   </div>
+                  {(pkg.deliverables.customServices || []).map((cs, i) => (
+                    <div
+                      key={`${cs.name}-${i}`}
+                      className="flex justify-between py-1 px-2 bg-[#F8FAFC] rounded col-span-2"
+                    >
+                      <span className="text-[#64748B] truncate">{cs.name}</span>
+                      <span className="font-semibold text-[#172B4D]">{cs.count}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -221,7 +246,7 @@ export function AdminPackagesPage() {
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit Package Template' : 'Create Package Template'}
       >
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-3.5">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-[#334155] mb-1">Package Name *</label>
             <input
@@ -243,12 +268,11 @@ export function AdminPackagesPage() {
             />
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             {[
+              { name: 'stories', label: 'Stories' },
               { name: 'reels', label: 'Reels' },
               { name: 'staticPosts', label: 'Static Posts' },
-              { name: 'carousels', label: 'Carousels' },
-              { name: 'stories', label: 'Stories' },
               { name: 'other', label: 'Other Services' },
             ].map((field) => (
               <div key={field.name}>
@@ -263,6 +287,54 @@ export function AdminPackagesPage() {
                 />
               </div>
             ))}
+          </div>
+
+          {/* Dynamic Custom Monthly Fields */}
+          <div className="pt-2 border-t border-[#E2E8F0] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-[#172B4D]">
+                Custom Monthly Fields (Optional)
+              </span>
+              <Button type="button" variant="secondary" size="sm" onClick={addCustomField}>
+                <Plus className="w-3.5 h-3.5" /> Add Field
+              </Button>
+            </div>
+
+            {customServices.length === 0 ? (
+              <p className="text-xs text-[#64748B]">
+                Add manual deliverables like YouTube Shorts, LinkedIn Posts, Blogs, etc.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {customServices.map((cs, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Field name (e.g. YouTube Shorts)"
+                      value={cs.name}
+                      onChange={(e) => updateCustomField(idx, 'name', e.target.value)}
+                      className="flex-1 h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Count"
+                      value={cs.count}
+                      onChange={(e) => updateCustomField(idx, 'count', e.target.value)}
+                      className="w-24 h-9 px-2.5 text-sm border border-[#E2E8F0] rounded-md"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeCustomField(idx)}
+                      className="p-2 text-[#64748B] hover:text-[#DC2626] rounded hover:bg-[#F1F5F9]"
+                      title="Remove field"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

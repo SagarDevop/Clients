@@ -50,3 +50,10 @@ export function toInputDate(dateValue) {
   if (Number.isNaN(d.getTime())) return '';
   return d.toISOString().slice(0, 10);
 }
+
+export function formatMoney(amount = 0, currency = 'INR') {
+  const num = Number(amount) || 0;
+  const symbolMap = { INR: '₹', USD: '$', EUR: '€' };
+  const sym = symbolMap[currency] || `${currency} `;
+  return `${sym}${num.toLocaleString('en-IN')}`;
+}

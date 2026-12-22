@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const customServiceSnapshotSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    count: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false }
+);
+
 const packageSnapshotSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -8,6 +16,7 @@ const packageSnapshotSchema = new mongoose.Schema(
     carousels: { type: Number, min: 0, default: 0 },
     stories: { type: Number, min: 0, default: 0 },
     other: { type: Number, min: 0, default: 0 },
+    customServices: { type: [customServiceSnapshotSchema], default: [] },
   },
   { _id: false }
 );
@@ -17,6 +26,22 @@ const storySlotSchema = new mongoose.Schema(
     slotNumber: { type: Number, required: true, min: 1 },
     status: { type: String, enum: ['PENDING', 'APPROVED'], required: true },
     updatedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const paymentSchema = new mongoose.Schema(
+  {
+    monthlyFee: { type: Number, min: 0, default: 0 },
+    amountPaid: { type: Number, min: 0, default: 0 },
+    currency: { type: String, trim: true, default: 'INR' },
+    paymentStatus: {
+      type: String,
+      enum: ['UNPAID', 'PARTIAL', 'PAID'],
+      default: 'UNPAID',
+    },
+    paymentNote: { type: String, trim: true, default: '' },
+    updatedAt: { type: Date, default: null },
   },
   { _id: false }
 );
@@ -72,6 +97,17 @@ const monthlySubscriptionSchema = new mongoose.Schema(
     storyLastUpdatedAt: {
       type: Date,
       default: null,
+    },
+    payment: {
+      type: paymentSchema,
+      default: () => ({
+        monthlyFee: 0,
+        amountPaid: 0,
+        currency: 'INR',
+        paymentStatus: 'UNPAID',
+        paymentNote: '',
+        updatedAt: null,
+      }),
     },
     subscriptionStatus: {
       type: String,

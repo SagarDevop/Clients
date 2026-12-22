@@ -21,3 +21,10 @@ export const updateSubscriptionSchema = z.object({
     })
     .optional(),
 });
+
+export const updatePaymentSchema = z.object({
+  monthlyFee: z.coerce.number().min(0, 'Monthly fee cannot be negative').max(100000000),
+  amountPaid: z.coerce.number().min(0, 'Amount paid cannot be negative').max(100000000),
+  currency: z.string().trim().min(1).max(10).optional().default('INR'),
+  paymentNote: z.string().trim().max(300).optional().default(''),
+});

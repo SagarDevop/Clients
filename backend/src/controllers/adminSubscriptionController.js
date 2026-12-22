@@ -10,6 +10,7 @@ import {
   reconcileCurrentMonthSubscriptions,
 } from '../services/subscriptionService.js';
 import { recordActivity } from '../services/activityLogService.js';
+import { broadcastPortalEvent } from '../services/wsService.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -166,5 +167,62 @@ export const reconcileSubscriptions = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: result,
+  });
+});
+
+export const updateSubscriptionPayment = asyncHandler(async (req, res) => {
+  const { monthlyFee, amountPaid, currency, paymentNote } = req.body;
+  const subscription = await MonthlySubscription.findById(req.params.id);
+  if (!subscription) {
+    throw new ApiError(404, 'Monthly subscription not found');
+  }
+
+  let paymentStatus = 'UNPAID';
+  if (amountPaid > 0 && (monthlyFee === 0 || amountPaid >= monthlyFee)) {
+    paymentStatus = 'PAID';
+  } else if (amountPaid > 0) {
+    paymentStatus = 'PARTIAL';
+  }
+
+  const oldValue = subscription.payment || {};
+  subscription.payment = {
+    monthlyFee,
+    amountPaid,
+    currency: currency || 'INR',
+    paymentStatus,
+    paymentNote: paymentNote || '',
+    updatedAt: new Date(),
+  };
+  await subscription.save();
+
+  await recordActivity({
+    actorId: req.user._id,
+    clientId: subscription.clientId,
+    subscriptionId: subscription._id,
+    action: 'SUBSCRIPTION_UPDATED',
+    oldValue: { payment: oldValue },
+    newValue: { payment: subscription.payment },
+    description: `Updated ${subscription.month}/${subscription.year} payment: ${subscription.payment.currency} ${amountPaid} / ${monthlyFee} (${paymentStatus})`,
+  });
+
+  broadcastPortalEvent({
+    clientId: subscription.clientId,
+    event: 'subscription:updated',
+    adminPayload: {
+      subscriptionId: subscription._id.toString(),
+      payment: subscription.payment,
+    },
+    clientPayload: {
+      subscriptionId: subscription._id.toString(),
+      payment: subscription.payment,
+    },
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      subscription,
+      payment: subscription.payment,
+    },
   });
 });

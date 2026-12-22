@@ -1,17 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CalendarRange, Plus } from 'lucide-react';
+import { CalendarRange, Plus, IndianRupee } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS } from '../../utils/constants';
-import { getCurrentMonthYearIST, getMonthLabel } from '../../utils/formatters';
+import { getCurrentMonthYearIST, getMonthLabel, formatMoney } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
-import { StatusBadge } from '../../components/common/Badge';
+import { StatusBadge, Badge } from '../../components/common/Badge';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { Modal } from '../../components/common/Modal';
 import { EmptyState } from '../../components/common/EmptyState';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton';
 import { DeliverableBoxGrid } from '../../components/admin/DeliverableBoxGrid';
+import { PaymentModal } from '../../components/admin/PaymentModal';
 
 export function AdminMonthlyPage() {
   const ist = getCurrentMonthYearIST();
@@ -27,6 +28,7 @@ export function AdminMonthlyPage() {
   const [loading, setLoading] = useState(true);
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const [newPackageId, setNewPackageId] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -127,6 +129,10 @@ export function AdminMonthlyPage() {
           });
         }
         if (msg.data.progress) setProgress(msg.data.progress);
+      }
+
+      if (msg.event === 'subscription:updated' && msg.data?.subscriptionId === subId && msg.data?.payment) {
+        setSubscription((prev) => (prev ? { ...prev, payment: msg.data.payment } : prev));
       }
     });
   }, [subscribe, subscription]);
@@ -258,28 +264,59 @@ export function AdminMonthlyPage() {
                 {getMonthLabel(subscription.month)} {subscription.year}
               </span>
             </div>
-            {progress && (
-              <div className="flex items-center gap-3 min-w-[200px]">
-                <span className="text-xs font-semibold text-[#172B4D]">
-                  {progress.summary.overallCompleted} / {progress.summary.overallTarget}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2 text-xs bg-[#F8FAFC] border border-[#E2E8F0] rounded-md px-2.5 py-1">
+                <IndianRupee className="w-3.5 h-3.5 text-[#64748B]" />
+                <span className="text-[#64748B]">Paid:</span>
+                <strong className="text-[#172B4D]">
+                  {formatMoney(subscription.payment?.amountPaid, subscription.payment?.currency)}
+                </strong>
+                <span className="text-[#94A3B8]">/</span>
+                <span className="text-[#475569]">
+                  {formatMoney(subscription.payment?.monthlyFee, subscription.payment?.currency)}
                 </span>
-                <div className="flex-1">
-                  <ProgressBar
-                    percent={progress.summary.overallProgressPercent}
-                    height="h-2"
-                    color={
-                      progress.summary.overallProgressPercent >= 100 &&
-                      progress.summary.overallTarget > 0
-                        ? 'bg-[#16A34A]'
-                        : 'bg-[#172B4D]'
-                    }
-                  />
-                </div>
-                <span className="text-xs font-semibold text-[#172B4D]">
-                  {progress.summary.overallProgressPercent}%
-                </span>
+                <Badge
+                  variant={
+                    subscription.payment?.paymentStatus === 'PAID'
+                      ? 'success'
+                      : subscription.payment?.paymentStatus === 'PARTIAL'
+                      ? 'warning'
+                      : 'slate'
+                  }
+                >
+                  {subscription.payment?.paymentStatus || 'UNPAID'}
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => setPaymentOpen(true)}
+                  className="ml-1 text-[#172B4D] font-medium hover:underline cursor-pointer"
+                >
+                  Edit
+                </button>
               </div>
-            )}
+              {progress && (
+                <div className="flex items-center gap-3 min-w-[180px]">
+                  <span className="text-xs font-semibold text-[#172B4D]">
+                    {progress.summary.overallCompleted} / {progress.summary.overallTarget}
+                  </span>
+                  <div className="flex-1">
+                    <ProgressBar
+                      percent={progress.summary.overallProgressPercent}
+                      height="h-2"
+                      color={
+                        progress.summary.overallProgressPercent >= 100 &&
+                        progress.summary.overallTarget > 0
+                          ? 'bg-[#16A34A]'
+                          : 'bg-[#172B4D]'
+                      }
+                    />
+                  </div>
+                  <span className="text-xs font-semibold text-[#172B4D]">
+                    {progress.summary.overallProgressPercent}%
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
 
           <DeliverableBoxGrid
@@ -326,6 +363,14 @@ export function AdminMonthlyPage() {
           </div>
         </div>
       </Modal>
+      <PaymentModal
+        isOpen={paymentOpen}
+        onClose={() => setPaymentOpen(false)}
+        subscription={subscription}
+        onSaved={(payment) =>
+          setSubscription((prev) => (prev ? { ...prev, payment } : prev))
+        }
+      />
     </div>
   );
 }

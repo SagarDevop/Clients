@@ -1,5 +1,13 @@
 import mongoose from 'mongoose';
 
+const customServiceSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    count: { type: Number, min: 0, default: 0 },
+  },
+  { _id: false }
+);
+
 const packageSchema = new mongoose.Schema(
   {
     name: {
@@ -19,6 +27,7 @@ const packageSchema = new mongoose.Schema(
       carousels: { type: Number, min: 0, default: 0 },
       stories: { type: Number, min: 0, default: 0 },
       other: { type: Number, min: 0, default: 0 },
+      customServices: { type: [customServiceSchema], default: [] },
     },
     isActive: {
       type: Boolean,

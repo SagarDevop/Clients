@@ -13,6 +13,9 @@ export function buildPackageSnapshot(pkg) {
     carousels: pkg.deliverables?.carousels ?? 0,
     stories: pkg.deliverables?.stories ?? 0,
     other: pkg.deliverables?.other ?? 0,
+    customServices: Array.isArray(pkg.deliverables?.customServices)
+      ? pkg.deliverables.customServices.map((c) => ({ name: c.name, count: c.count }))
+      : [],
   };
 }
 

@@ -14,13 +14,13 @@ function calcPercent(approved, target) {
 
 /**
  * Computes consistent progress metrics for a single MonthlySubscription
- * from its packageSnapshot, story counters, and Deliverable records.
+ * from its packageSnapshot, story counters, customServices, and Deliverable records.
  */
 export async function calculateSubscriptionProgress(subscription, deliverablesList = null) {
   const deliverables =
     deliverablesList ??
     (await Deliverable.find({ subscriptionId: subscription._id })
-      .select('type status')
+      .select('type customServiceName status')
       .lean());
 
   const countsByType = {
@@ -29,8 +29,20 @@ export async function calculateSubscriptionProgress(subscription, deliverablesLi
     CAROUSEL: { planned: 0, pending: 0, approved: 0 },
     OTHER: { planned: 0, pending: 0, approved: 0 },
   };
+  const countsByCustom = new Map();
 
   for (const item of deliverables) {
+    if (item.customServiceName) {
+      if (!countsByCustom.has(item.customServiceName)) {
+        countsByCustom.set(item.customServiceName, { planned: 0, pending: 0, approved: 0 });
+      }
+      const cBucket = countsByCustom.get(item.customServiceName);
+      if (item.status === 'PLANNED') cBucket.planned += 1;
+      else if (item.status === 'PENDING_APPROVAL') cBucket.pending += 1;
+      else if (item.status === 'APPROVED') cBucket.approved += 1;
+      continue;
+    }
+
     const bucket = countsByType[item.type];
     if (!bucket) continue;
     if (item.status === 'PLANNED') bucket.planned += 1;
@@ -69,6 +81,31 @@ export async function calculateSubscriptionProgress(subscription, deliverablesLi
     totalIndividualPlanned += planned;
   }
 
+  const customServices = (snapshot.customServices || []).map((cs) => {
+    const target = Number(cs.count || 0);
+    const bucket = countsByCustom.get(cs.name) || { planned: 0, pending: 0, approved: 0 };
+    const remaining = Math.max(target - bucket.approved, 0);
+    const extra = Math.max(bucket.approved - target, 0);
+
+    totalIndividualTarget += target;
+    totalIndividualApproved += bucket.approved;
+    totalIndividualPending += bucket.pending;
+    totalIndividualPlanned += bucket.planned;
+
+    return {
+      name: cs.name,
+      label: cs.name,
+      type: 'CUSTOM',
+      target,
+      approved: bucket.approved,
+      pending: bucket.pending,
+      planned: bucket.planned,
+      remaining,
+      extra,
+      progressPercent: calcPercent(bucket.approved, target),
+    };
+  });
+
   const storyTarget = Number(snapshot.stories || 0);
   const storySubmitted = Number(subscription.storySubmittedCount || 0);
   const storyApproved = Number(subscription.storyApprovedCount || 0);
@@ -96,6 +133,7 @@ export async function calculateSubscriptionProgress(subscription, deliverablesLi
 
   return {
     categories,
+    customServices,
     summary: {
       overallTarget,
       overallCompleted,

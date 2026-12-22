@@ -1,12 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, ExternalLink, ArrowRight, Package } from 'lucide-react';
+import { CheckCircle2, ExternalLink, ArrowRight, Package, Wallet } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS, DELIVERABLE_TYPE_LABELS } from '../../utils/constants';
-import { getCurrentMonthYearIST, getMonthLabel, formatDate } from '../../utils/formatters';
-import { StatusBadge } from '../../components/common/Badge';
+import {
+  getCurrentMonthYearIST,
+  getMonthLabel,
+  formatDate,
+  formatMoney,
+} from '../../utils/formatters';
+import { StatusBadge, Badge } from '../../components/common/Badge';
 import { ProgressBar } from '../../components/common/ProgressBar';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -76,6 +81,14 @@ export function ClientOverviewPage() {
       ) {
         loadOverview();
       }
+
+      if (msg.event === 'subscription:updated' && msg.data?.subscriptionId === subId && msg.data?.payment) {
+        setData((prev) =>
+          prev?.subscription
+            ? { ...prev, subscription: { ...prev.subscription, payment: msg.data.payment } }
+            : prev
+        );
+      }
     });
   }, [subscribe, data?.subscription, loadOverview]);
 
@@ -89,8 +102,14 @@ export function ClientOverviewPage() {
   const recent = data?.recentActivities || [];
 
   const categoryList = progress
-    ? Object.values(progress.categories).filter((c) => c.target > 0 || c.completed > 0)
+    ? [
+        ...Object.values(progress.categories).filter((c) => c.target > 0 || c.completed > 0),
+        ...(progress.customServices || []).filter((c) => c.target > 0 || c.completed > 0),
+      ]
     : [];
+
+  const payment = sub?.payment;
+  const balance = Math.max((payment?.monthlyFee || 0) - (payment?.amountPaid || 0), 0);
 
   return (
     <div className="space-y-5">
@@ -172,11 +191,59 @@ export function ClientOverviewPage() {
             )}
           </div>
 
+          {/* Monthly Payment Card */}
+          {payment && (payment.monthlyFee > 0 || payment.amountPaid > 0) && (
+            <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-md bg-[#F1F5F9] text-[#172B4D] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="text-xs text-[#64748B]">Monthly Payment</div>
+                  <div className="text-sm font-semibold text-[#172B4D]">
+                    {formatMoney(payment.amountPaid, payment.currency)} Paid
+                    {payment.monthlyFee > 0 && (
+                      <span className="text-xs font-normal text-[#64748B]">
+                        {' '}
+                        / {formatMoney(payment.monthlyFee, payment.currency)}
+                      </span>
+                    )}
+                  </div>
+                  {payment.paymentNote && (
+                    <div className="text-[11px] text-[#64748B] mt-0.5">{payment.paymentNote}</div>
+                  )}
+                </div>
+              </div>
+              <div className="text-right">
+                <Badge
+                  variant={
+                    payment.paymentStatus === 'PAID'
+                      ? 'success'
+                      : payment.paymentStatus === 'PARTIAL'
+                      ? 'warning'
+                      : 'slate'
+                  }
+                >
+                  {payment.paymentStatus === 'PAID'
+                    ? 'Paid'
+                    : payment.paymentStatus === 'PARTIAL'
+                    ? 'Partial'
+                    : 'Unpaid'}
+                </Badge>
+                {balance > 0 && (
+                  <div className="text-[11px] text-[#64748B] mt-1">
+                    Balance: {formatMoney(balance, payment.currency)}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Category Progress Grid */}
           <div className="grid grid-cols-2 gap-3">
             {categoryList.map((cat) => (
               <div
-                key={cat.type}
+                key={cat.label}
                 className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2"
               >
                 <div className="flex items-center justify-between">

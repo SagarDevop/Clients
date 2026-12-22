@@ -512,5 +512,40 @@ describe('Client Portal API Integration Tests', () => {
         .send({ email: clientBEmail, password: clientBPassword });
       expect(loginRes.status).toBe(401);
     });
+
+    it('supports custom package fields and monthly payment updates visible to client', async () => {
+      const pkgRes = await adminAgent
+        .post('/api/v1/admin/packages')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          name: 'Custom Video Package',
+          deliverables: {
+            stories: 10,
+            reels: 4,
+            staticPosts: 2,
+            other: 0,
+            customServices: [{ name: 'YouTube Shorts', count: 5 }],
+          },
+        });
+      expect(pkgRes.status).toBe(201);
+      expect(pkgRes.body.data.deliverables.customServices[0].name).toBe('YouTube Shorts');
+
+      const payRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${janSubId}/payment`)
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          monthlyFee: 20000,
+          amountPaid: 12000,
+          currency: 'INR',
+          paymentNote: 'UPI advance received',
+        });
+      expect(payRes.status).toBe(200);
+      expect(payRes.body.data.payment.paymentStatus).toBe('PARTIAL');
+
+      const clientDash = await clientAAgent.get('/api/v1/client/dashboard?month=1&year=2027');
+      expect(clientDash.status).toBe(200);
+      expect(clientDash.body.data.subscription.payment.amountPaid).toBe(12000);
+      expect(clientDash.body.data.subscription.payment.monthlyFee).toBe(20000);
+    });
   });
 });

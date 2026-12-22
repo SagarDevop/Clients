@@ -81,6 +81,7 @@ export const createDeliverable = asyncHandler(async (req, res) => {
     clientId,
     subscriptionId,
     type,
+    customServiceName: req.body.customServiceName?.trim() || '',
     slotNumber: slotNumber || null,
     title,
     description,
@@ -403,6 +404,7 @@ export const quickDeliver = asyncHandler(async (req, res) => {
     clientId,
     subscriptionId,
     type,
+    customServiceName,
     slotNumber,
     title,
     scheduledDate,
@@ -418,8 +420,15 @@ export const quickDeliver = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Subscription does not belong to the specified client');
   }
 
+  const normalizedCustom = customServiceName ? customServiceName.trim() : '';
+
   if (slotNumber) {
-    const existing = await Deliverable.findOne({ subscriptionId, type, slotNumber });
+    const existing = await Deliverable.findOne({
+      subscriptionId,
+      type,
+      customServiceName: normalizedCustom,
+      slotNumber,
+    });
     if (existing && existing.status === 'APPROVED') {
       throw new ApiError(409, `${type} #${slotNumber} is already completed`);
     }
@@ -482,6 +491,7 @@ export const quickDeliver = asyncHandler(async (req, res) => {
     clientId,
     subscriptionId,
     type,
+    customServiceName: req.body.customServiceName?.trim() || '',
     slotNumber: slotNumber || null,
     title: finalTitle,
     scheduledDate: scheduledDate ? new Date(scheduledDate) : null,

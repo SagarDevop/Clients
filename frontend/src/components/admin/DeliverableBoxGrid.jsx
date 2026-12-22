@@ -91,7 +91,7 @@ export function DeliverableBoxGrid({
     e.preventDefault();
     if (!completeTarget || busySlotKey) return;
 
-    const slotKey = `${completeTarget.type}-${completeTarget.boxNum}`;
+    const slotKey = `${completeTarget.key}-${completeTarget.boxNum}`;
     setBusySlotKey(slotKey);
 
     try {
@@ -106,7 +106,8 @@ export function DeliverableBoxGrid({
         const res = await api.post('/admin/deliverables/quick-deliver', {
           clientId: subscription.clientId?._id || subscription.clientId,
           subscriptionId: subscription._id,
-          type: completeTarget.type,
+          type: completeTarget.type === 'CUSTOM' ? 'OTHER' : completeTarget.type,
+          customServiceName: completeTarget.customServiceName || '',
           slotNumber: completeTarget.boxNum,
           title: completeForm.title,
           scheduledDate: completeForm.scheduledDate || null,
@@ -192,15 +193,36 @@ export function DeliverableBoxGrid({
     }
   };
 
+  const customCategories = (snapshot.customServices || []).map((cs) => ({
+    key: `custom-${cs.name}`,
+    type: 'CUSTOM',
+    customServiceName: cs.name,
+    label: cs.name,
+    singular: cs.name,
+    target: Number(cs.count || 0),
+  }));
+
+  const allSections = [
+    ...CATEGORY_ORDER.map((c) => ({
+      ...c,
+      customServiceName: '',
+      target: Number(snapshot[c.key] || 0),
+    })),
+    ...customCategories,
+  ];
+
   return (
     <div className="space-y-3">
-      {CATEGORY_ORDER.map((cat) => {
-        const target = Number(snapshot[cat.key] || 0);
+      {allSections.map((cat) => {
+        const target = cat.target;
         const isStories = cat.type === 'STORIES';
+        const isCustom = cat.type === 'CUSTOM';
 
         const ofType = isStories
           ? []
-          : deliverables.filter((d) => d.type === cat.type);
+          : isCustom
+          ? deliverables.filter((d) => d.customServiceName === cat.customServiceName)
+          : deliverables.filter((d) => d.type === cat.type && !d.customServiceName);
 
         const approvedCount = isStories
           ? storySlotsList.filter((s) => s.status === 'APPROVED').length ||
@@ -241,7 +263,7 @@ export function DeliverableBoxGrid({
             <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
               {Array.from({ length: boxCount }).map((_, idx) => {
                 const boxNum = idx + 1;
-                const slotKey = `${cat.type}-${boxNum}`;
+                const slotKey = `${cat.key}-${boxNum}`;
                 const isBusy = busySlotKey === slotKey;
 
                 let status = 'INCOMPLETE';

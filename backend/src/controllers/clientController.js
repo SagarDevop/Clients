@@ -5,7 +5,7 @@ import { getCurrentISTDateParts, getMonthName } from '../utils/dateUtils.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 function sanitizeProgressForClient(progress) {
-  const { categories, summary } = progress;
+  const { categories, customServices = [], summary } = progress;
   const safeCategories = {};
   for (const [key, cat] of Object.entries(categories)) {
     safeCategories[key] = {
@@ -19,8 +19,20 @@ function sanitizeProgressForClient(progress) {
     };
   }
 
+  const safeCustomServices = customServices.map((cs) => ({
+    name: cs.name,
+    label: cs.label,
+    type: cs.type,
+    target: cs.target,
+    completed: cs.approved,
+    remaining: cs.remaining,
+    extra: cs.extra,
+    progressPercent: cs.progressPercent,
+  }));
+
   return {
     categories: safeCategories,
+    customServices: safeCustomServices,
     summary: {
       overallTarget: summary.overallTarget,
       overallCompleted: summary.overallCompleted,
@@ -111,6 +123,13 @@ export const getClientDashboard = asyncHandler(async (req, res) => {
         year: subscription.year,
         packageName: subscription.packageSnapshot?.name,
         subscriptionStatus: subscription.subscriptionStatus,
+        payment: subscription.payment || {
+          monthlyFee: 0,
+          amountPaid: 0,
+          currency: 'INR',
+          paymentStatus: 'UNPAID',
+          paymentNote: '',
+        },
       },
       progress,
       recentActivities,

@@ -8,7 +8,11 @@ import {
   resetClientPasswordSchema,
 } from '../../validators/clientValidators.js';
 import { createPackageSchema, updatePackageSchema } from '../../validators/packageValidators.js';
-import { createSubscriptionSchema, updateSubscriptionSchema } from '../../validators/subscriptionValidators.js';
+import {
+  createSubscriptionSchema,
+  updateSubscriptionSchema,
+  updatePaymentSchema,
+} from '../../validators/subscriptionValidators.js';
 import {
   createDeliverableSchema,
   updateDeliverableSchema,
@@ -44,6 +48,7 @@ import {
   getSubscriptionById,
   updateSubscription,
   reconcileSubscriptions,
+  updateSubscriptionPayment,
 } from '../../controllers/adminSubscriptionController.js';
 import {
   createDeliverable,
@@ -91,6 +96,7 @@ router.post('/subscriptions/reconcile', reconcileSubscriptions);
 router.get('/subscriptions', listSubscriptions);
 router.get('/subscriptions/:id', getSubscriptionById);
 router.patch('/subscriptions/:id', validateBody(updateSubscriptionSchema), updateSubscription);
+router.patch('/subscriptions/:id/payment', validateBody(updatePaymentSchema), updateSubscriptionPayment);
 
 // Stories (attached to subscription)
 router.patch('/subscriptions/:id/stories/slot', validateBody(storySlotActionSchema), updateStorySlot);

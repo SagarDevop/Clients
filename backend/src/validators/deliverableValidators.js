@@ -41,6 +41,7 @@ export const quickDeliverSchema = z.object({
   clientId: z.string().min(1, 'Client ID is required'),
   subscriptionId: z.string().min(1, 'Subscription ID is required'),
   type: z.enum(DELIVERABLE_TYPES),
+  customServiceName: z.string().trim().max(80).optional().default(''),
   slotNumber: z.coerce.number().int().min(1).max(5000).optional(),
   title: z.string().trim().max(200).optional().default(''),
   scheduledDate: z.string().nullable().optional(),
