@@ -239,23 +239,25 @@ export function ClientOverviewPage() {
             </div>
           )}
 
-          {/* Category Progress Grid */}
-          <div className="grid grid-cols-2 gap-3">
+          {/* Simple Deliverables List */}
+          <div className="bg-white border border-[#E2E8F0] rounded-lg divide-y divide-[#E2E8F0]">
             {categoryList.map((cat) => (
-              <div
-                key={cat.label}
-                className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-[#64748B]">{cat.label}</span>
-                  <span className="text-xs font-semibold text-[#172B4D]">
-                    {cat.progressPercent}%
+              <div key={cat.label} className="px-4 py-3 space-y-1.5">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium text-[#0F172A]">{cat.label}</span>
+                  <span className="font-semibold text-[#172B4D]">
+                    {cat.completed} / {cat.target}
                   </span>
                 </div>
-                <div className="text-lg font-semibold text-[#172B4D]">
-                  {cat.completed} <span className="text-xs font-normal text-[#64748B]">/ {cat.target}</span>
-                </div>
-                <ProgressBar percent={cat.progressPercent} height="h-1.5" />
+                <ProgressBar
+                  percent={cat.progressPercent}
+                  height="h-1.5"
+                  color={
+                    cat.completed >= cat.target && cat.target > 0
+                      ? 'bg-[#16A34A]'
+                      : 'bg-[#172B4D]'
+                  }
+                />
                 <div className="text-[11px] text-[#64748B]">
                   {cat.remaining > 0 ? `${cat.remaining} remaining` : 'Completed'}
                   {cat.extra > 0 ? ` · +${cat.extra} extra` : ''}

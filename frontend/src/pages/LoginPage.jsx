@@ -7,6 +7,7 @@ import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { PasswordInput } from '../components/common/PasswordInput';
+import { InstallAppBanner } from '../components/common/InstallAppBanner';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -43,7 +44,10 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 gap-3">
+      <div className="w-full max-w-md">
+        <InstallAppBanner />
+      </div>
       <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg p-6 sm:p-8">
         <div className="flex items-center gap-2.5 mb-6">
           <div className="w-9 h-9 rounded-md bg-[#172B4D] text-white flex items-center justify-center">

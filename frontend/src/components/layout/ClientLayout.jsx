@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutGrid, CheckCircle2, Clock, MessageSquare, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useWebSocket } from '../../context/WebSocketContext';
+import { InstallAppBanner } from '../common/InstallAppBanner';
 
 const CLIENT_NAV = [
   { to: '/portal', label: 'Overview', icon: LayoutGrid, end: true },
@@ -22,8 +23,8 @@ export function ClientLayout() {
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] flex flex-col pb-20 md:pb-8">
-      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-20">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-20 select-none">
+        <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-[#172B4D] truncate">
@@ -73,11 +74,12 @@ export function ClientLayout() {
         </div>
       </header>
 
-      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-5">
+      <main className="flex-1 max-w-2xl w-full mx-auto px-4 py-4 space-y-4">
+        <InstallAppBanner />
         <Outlet />
       </main>
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E8F0] grid grid-cols-4 h-16">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E8F0] grid grid-cols-4 h-16 select-none">
         {CLIENT_NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}

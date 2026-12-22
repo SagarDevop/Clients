@@ -1,13 +1,13 @@
 {
   "name": "Client Portal",
   "short_name": "Client Portal",
-  "description": "Track your monthly agency deliverables and progress.",
+  "description": "View your monthly deliverables, progress, and updates.",
   "start_url": "/portal",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "theme_color": "#DC2626",
-  "background_color": "#DC2626",
+  "theme_color": "#172B4D",
+  "background_color": "#F8FAFC",
   "icons": [
     {
       "src": "/icon.svg",
