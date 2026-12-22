@@ -44,6 +44,14 @@ export function errorHandler(err, _req, res, _next) {
     });
   }
 
+  if (err?.name === 'MongooseServerSelectionError' || err?.message?.includes('buffering timed out')) {
+    console.error('[DB Connection Error]', err.message);
+    return res.status(503).json({
+      success: false,
+      message: 'Database connection unavailable. Check MONGODB_URI and Atlas Network Access.',
+    });
+  }
+
   const statusCode = err.statusCode || 500;
   if (statusCode >= 500) {
     console.error('[API 500 Error]', err);
