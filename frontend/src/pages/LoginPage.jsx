@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Lock, Mail, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, Snowflake } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
 import { PasswordInput } from '../components/common/PasswordInput';
@@ -44,68 +44,94 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6FC] flex flex-col items-center justify-center p-4 gap-3">
-      <div className="w-full max-w-md">
-        <InstallAppBanner />
-      </div>
-      <div className="w-full max-w-md bg-white border border-[#E8EAF2] rounded-2xl shadow-[0_2px_10px_rgba(23,25,35,0.04)] p-6 sm:p-8">
-        <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-xl bg-[#DC2626] text-white flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
+    <div className="min-h-screen relative overflow-hidden bg-gradient-to-b from-[#F8FAFC] via-[#F1F5F9] to-[#FEF2F2] flex flex-col items-center justify-center p-4">
+      {/* Top-Left & Top-Right Red Half-Circle Corner Accents */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -left-24 w-52 h-52 sm:w-64 sm:h-64 rounded-full bg-[#DC2626]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 -right-24 w-52 h-52 sm:w-64 sm:h-64 rounded-full bg-[#B91C1C]"
+      />
+
+      {/* Subtle Winter Snowflake Accents */}
+      <Snowflake
+        aria-hidden="true"
+        className="pointer-events-none absolute top-6 left-6 w-5 h-5 text-white/70"
+      />
+      <Snowflake
+        aria-hidden="true"
+        className="pointer-events-none absolute top-6 right-6 w-5 h-5 text-white/70"
+      />
+
+      <div className="relative z-10 w-full max-w-md space-y-4">
+        {/* Jugarr Branding Header */}
+        <div className="text-center space-y-1.5">
+          <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-[#DC2626] text-white text-xl font-bold shadow-sm">
+            J
           </div>
-          <div>
-            <h1 className="text-lg font-bold text-[#171923] leading-tight">Client Portal</h1>
-            <p className="text-xs text-[#747B8C]">Agency Delivery & Progress Management</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[#171923]">Jugarr</h1>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 border border-[#E8EAF2] text-[11px] font-medium text-[#747B8C]">
+            <Snowflake className="w-3.5 h-3.5 text-[#DC2626]" />
+            <span>Client Delivery &amp; Progress Portal</span>
           </div>
         </div>
 
-        <h2 className="text-base font-semibold text-[#0F172A] mb-1">Sign in to your account</h2>
-        <p className="text-xs text-[#64748B] mb-5">
-          Enter your agency or client credentials to continue.
-        </p>
+        <InstallAppBanner />
 
-        {serverError && (
-          <div className="mb-4 px-3 py-2.5 rounded-md bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C]">
-            {serverError}
-          </div>
-        )}
+        {/* Login Card */}
+        <div className="w-full bg-white/95 backdrop-blur-sm border border-[#E8EAF2] rounded-2xl shadow-[0_4px_20px_rgba(23,25,35,0.06)] p-6 sm:p-7">
+          <h2 className="text-base font-bold text-[#171923] mb-1">Welcome back</h2>
+          <p className="text-xs text-[#747B8C] mb-5">
+            Sign in with your Jugarr agency or client credentials.
+          </p>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-[#334155] mb-1.5">Email Address</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="email"
-                autoComplete="email"
-                placeholder="you@company.com"
-                className="w-full h-10 pl-9 pr-3 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#172B4D]"
-                {...register('email')}
-              />
+          {serverError && (
+            <div className="mb-4 px-3 py-2.5 rounded-xl bg-[#FEE2E2] border border-[#FECACA] text-xs text-[#B91C1C]">
+              {serverError}
             </div>
-            {errors.email && (
-              <p className="text-xs text-[#DC2626] mt-1">{errors.email.message}</p>
-            )}
-          </div>
+          )}
 
-          <div>
-            <label className="block text-xs font-medium text-[#334155] mb-1.5">Password</label>
-            <PasswordInput
-              autoComplete="current-password"
-              placeholder="••••••••"
-              className="h-10 text-sm"
-              iconLeft={<Lock className="w-4 h-4 text-[#94A3B8]" />}
-              {...register('password')}
-            />
-            {errors.password && (
-              <p className="text-xs text-[#DC2626] mt-1">{errors.password.message}</p>
-            )}
-          </div>
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">
+                Email Address
+              </label>
+              <div className="relative">
+                <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                  className="w-full h-10 pl-9 pr-3 text-sm bg-[#F8FAFC] border border-[#E8EAF2] rounded-xl focus:outline-none focus:border-[#DC2626]"
+                  {...register('email')}
+                />
+              </div>
+              {errors.email && (
+                <p className="text-xs text-[#DC2626] mt-1">{errors.email.message}</p>
+              )}
+            </div>
 
-          <Button type="submit" loading={isSubmitting} className="w-full h-10">
-            Sign In
-          </Button>
-        </form>
+            <div>
+              <label className="block text-xs font-medium text-[#334155] mb-1.5">Password</label>
+              <PasswordInput
+                autoComplete="current-password"
+                placeholder="••••••••"
+                className="h-10 text-sm bg-[#F8FAFC] border-[#E8EAF2] rounded-xl focus:border-[#DC2626]"
+                iconLeft={<Lock className="w-4 h-4 text-[#94A3B8]" />}
+                {...register('password')}
+              />
+              {errors.password && (
+                <p className="text-xs text-[#DC2626] mt-1">{errors.password.message}</p>
+              )}
+            </div>
+
+            <Button type="submit" loading={isSubmitting} className="w-full h-10">
+              Sign In
+            </Button>
+          </form>
+        </div>
       </div>
     </div>
   );
