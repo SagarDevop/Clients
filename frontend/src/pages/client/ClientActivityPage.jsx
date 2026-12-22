@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Clock, ExternalLink } from 'lucide-react';
+import { Heart, ExternalLink } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
 import { useWebSocket } from '../../context/WebSocketContext';
@@ -53,27 +53,27 @@ export function ClientActivityPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-white border border-[#DBDBDB] rounded-xl p-4 flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-[#172B4D]">Activity History</h1>
-          <p className="text-xs text-[#64748B]">Chronological timeline of approved deliveries.</p>
+          <h1 className="text-base font-bold text-[#262626]">Activity</h1>
+          <p className="text-xs text-[#737373]">Approved deliveries timeline</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <select
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
-            className="h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#172B4D]"
+            className="h-8 px-2 text-xs bg-[#FAFAFA] border border-[#DBDBDB] rounded-lg text-[#262626] font-medium"
           >
             {MONTHS.map((m) => (
               <option key={m.value} value={m.value}>
-                {m.label}
+                {m.label.slice(0, 3)}
               </option>
             ))}
           </select>
           <select
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="h-9 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#172B4D]"
+            className="h-8 px-2 text-xs bg-[#FAFAFA] border border-[#DBDBDB] rounded-lg text-[#262626] font-medium"
           >
             {[ist.year - 1, ist.year, ist.year + 1].map((y) => (
               <option key={y} value={y}>
@@ -88,20 +88,25 @@ export function ClientActivityPage() {
         <TableSkeleton rows={4} />
       ) : events.length === 0 ? (
         <EmptyState
-          icon={Clock}
-          title="No approved activity yet"
-          description="Published and approved deliverables for this month will appear here."
+          icon={Heart}
+          title="No activity yet"
+          description="Approved deliverables for this month will appear here."
         />
       ) : (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg divide-y divide-[#E2E8F0]">
+        <div className="bg-white border border-[#DBDBDB] rounded-xl divide-y divide-[#EFEFEF]">
           {events.map((ev) => (
             <div key={ev.id} className="p-4 flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-medium text-[#64748B]">{formatDate(ev.date)}</div>
-                <div className="text-sm font-medium text-[#172B4D] mt-0.5">
-                  {ev.kind === 'STORIES'
-                    ? ev.title
-                    : `${DELIVERABLE_TYPE_LABELS[ev.type] || ev.type} Published: ${ev.title}`}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-full bg-[#FAFAFA] border border-[#EFEFEF] flex items-center justify-center shrink-0">
+                  <Heart className="w-4 h-4 text-[#DD2A7B]" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-[#262626] truncate">
+                    {ev.kind === 'STORIES'
+                      ? ev.title
+                      : `${DELIVERABLE_TYPE_LABELS[ev.type] || ev.type}: ${ev.title}`}
+                  </div>
+                  <div className="text-[11px] text-[#737373] mt-0.5">{formatDate(ev.date)}</div>
                 </div>
               </div>
               {ev.publishedUrl && (
@@ -109,9 +114,9 @@ export function ClientActivityPage() {
                   href={ev.publishedUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-[#172B4D] hover:underline"
+                  className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EFEFEF] text-xs font-semibold text-[#262626]"
                 >
-                  Link <ExternalLink className="w-3.5 h-3.5" />
+                  Open <ExternalLink className="w-3 h-3" />
                 </a>
               )}
             </div>
