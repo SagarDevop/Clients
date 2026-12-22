@@ -1,0 +1,374 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import request from 'supertest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+
+process.env.NODE_ENV = 'test';
+process.env.JWT_SECRET = 'test-jwt-secret-key-at-least-32-chars-long';
+process.env.COOKIE_SECRET = 'test-cookie-secret';
+
+const { createApp } = await import('../src/app.js');
+const { User } = await import('../src/models/User.js');
+const { ActivityLog } = await import('../src/models/ActivityLog.js');
+
+let mongod;
+let app;
+
+function extractCsrf(res) {
+  return res.body?.data?.csrfToken || '';
+}
+
+describe('Client Portal API Integration Tests', () => {
+  let adminAgent;
+  let adminCsrf;
+  let growthPackageId;
+  let clientAId;
+  let clientAEmail = 'zenvoro@example.com';
+  let clientAPassword;
+  let clientAAgent;
+  let clientACsrf;
+  let clientBId;
+  let clientBEmail = 'acme@example.com';
+  let clientBPassword;
+  let clientBAgent;
+  let decSubId;
+  let janSubId;
+  let reelId;
+
+  beforeAll(async () => {
+    mongod = await MongoMemoryServer.create({
+      instance: {
+        launchTimeout: 60000,
+      },
+    });
+    await mongoose.connect(mongod.getUri());
+    app = createApp();
+
+    await User.create({
+      email: 'admin@agency.com',
+      password: 'AdminPassword123!',
+      role: 'admin',
+      isActive: true,
+    });
+
+    adminAgent = request.agent(app);
+  });
+
+  afterAll(async () => {
+    await mongoose.disconnect();
+    if (mongod) await mongod.stop();
+  });
+
+  describe('Authentication & Authorization', () => {
+    it('rejects invalid admin credentials', async () => {
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@agency.com', password: 'WrongPassword!' });
+      expect(res.status).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
+
+    it('logs in admin with HTTP-only cookie and CSRF token', async () => {
+      const res = await adminAgent
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@agency.com', password: 'AdminPassword123!' });
+      expect(res.status).toBe(200);
+      expect(res.body.data.user.role).toBe('admin');
+      adminCsrf = extractCsrf(res);
+      expect(adminCsrf).toBeTruthy();
+    });
+
+    it('rejects unauthenticated access to protected routes', async () => {
+      const res = await request(app).get('/api/v1/admin/clients');
+      expect(res.status).toBe(401);
+    });
+  });
+
+  describe('Package Management & Snapshot Isolation', () => {
+    it('creates a package template', async () => {
+      const res = await adminAgent
+        .post('/api/v1/admin/packages')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          name: 'Growth Package',
+          description: 'Monthly social media growth',
+          deliverables: {
+            reels: 10,
+            staticPosts: 5,
+            carousels: 2,
+            stories: 30,
+            other: 1,
+          },
+        });
+
+      expect(res.status).toBe(201);
+      growthPackageId = res.body.data._id;
+      expect(res.body.data.deliverables.reels).toBe(10);
+    });
+  });
+
+  describe('Client Management & Duplicate Prevention', () => {
+    it('creates Client A with user, profile, and current month subscription', async () => {
+      const res = await adminAgent
+        .post('/api/v1/admin/clients')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          businessName: 'ZENVORO Wellness',
+          contactPerson: 'Aarav Sharma',
+          email: clientAEmail,
+          phone: '+91 9876543210',
+          businessCategory: 'Wellness',
+          packageId: growthPackageId,
+        });
+
+      expect(res.status).toBe(201);
+      clientAId = res.body.data.client._id;
+      clientAPassword = res.body.data.initialPassword;
+      expect(clientAPassword).toBeTruthy();
+      expect(res.body.data.subscription.packageSnapshot.reels).toBe(10);
+    });
+
+    it('rejects duplicate client email', async () => {
+      const res = await adminAgent
+        .post('/api/v1/admin/clients')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          businessName: 'Duplicate Co',
+          contactPerson: 'Test',
+          email: clientAEmail,
+          packageId: growthPackageId,
+        });
+      expect(res.status).toBe(409);
+    });
+
+    it('creates Client B for cross-client isolation checks', async () => {
+      const res = await adminAgent
+        .post('/api/v1/admin/clients')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          businessName: 'Acme Studio',
+          contactPerson: 'Priya Nair',
+          email: clientBEmail,
+          packageId: growthPackageId,
+        });
+
+      expect(res.status).toBe(201);
+      clientBId = res.body.data.client._id;
+      clientBPassword = res.body.data.initialPassword;
+    });
+
+    it('editing package template does NOT alter existing subscription snapshot', async () => {
+      const editPkg = await adminAgent
+        .patch(`/api/v1/admin/packages/${growthPackageId}`)
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          deliverables: { reels: 20, staticPosts: 10, carousels: 4, stories: 60, other: 2 },
+        });
+      expect(editPkg.status).toBe(200);
+
+      const subsRes = await adminAgent.get(`/api/v1/admin/subscriptions?clientId=${clientAId}`);
+      expect(subsRes.status).toBe(200);
+      expect(subsRes.body.data[0].packageSnapshot.reels).toBe(10);
+    });
+  });
+
+  describe('Monthly Subscriptions', () => {
+    it('creates December 2026 (or uses current) and January 2027 subscriptions without duplicates', async () => {
+      const decCheck = await adminAgent.get(
+        `/api/v1/admin/subscriptions?clientId=${clientAId}&month=12&year=2026`
+      );
+      if (decCheck.body.data.length > 0) {
+        decSubId = decCheck.body.data[0]._id;
+      } else {
+        const createDec = await adminAgent
+          .post('/api/v1/admin/subscriptions')
+          .set('x-csrf-token', adminCsrf)
+          .send({ clientId: clientAId, packageId: growthPackageId, month: 12, year: 2026 });
+        expect(createDec.status).toBe(201);
+        decSubId = createDec.body.data.subscription._id;
+      }
+
+      // Duplicate must fail with 409
+      const dupRes = await adminAgent
+        .post('/api/v1/admin/subscriptions')
+        .set('x-csrf-token', adminCsrf)
+        .send({ clientId: clientAId, packageId: growthPackageId, month: 12, year: 2026 });
+      expect(dupRes.status).toBe(409);
+
+      // January 2027 fresh record
+      const janRes = await adminAgent
+        .post('/api/v1/admin/subscriptions')
+        .set('x-csrf-token', adminCsrf)
+        .send({ clientId: clientAId, packageId: growthPackageId, month: 1, year: 2027 });
+      expect(janRes.status).toBe(201);
+      janSubId = janRes.body.data.subscription._id;
+      expect(janSubId).not.toBe(decSubId);
+    });
+  });
+
+  describe('Deliverables Lifecycle & Progress Recalculation', () => {
+    it('creates a PLANNED deliverable, rejects direct approval, publishes, approves, and reverts', async () => {
+      const createRes = await adminAgent
+        .post('/api/v1/admin/deliverables')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          clientId: clientAId,
+          subscriptionId: decSubId,
+          type: 'REEL',
+          title: 'Morning Yoga Routine Reel',
+          internalNote: 'Admin-only internal note',
+        });
+      expect(createRes.status).toBe(201);
+      expect(createRes.body.data.status).toBe('PLANNED');
+      reelId = createRes.body.data._id;
+
+      // Cannot approve PLANNED directly
+      const badApprove = await adminAgent
+        .patch(`/api/v1/admin/deliverables/${reelId}/approve`)
+        .set('x-csrf-token', adminCsrf);
+      expect(badApprove.status).toBe(400);
+
+      // Publish -> PENDING_APPROVAL
+      const pubRes = await adminAgent
+        .patch(`/api/v1/admin/deliverables/${reelId}/publish`)
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          publishedDate: '2026-12-20',
+          publishedUrl: 'https://instagram.com/reel/example123',
+        });
+      expect(pubRes.status).toBe(200);
+      expect(pubRes.body.data.status).toBe('PENDING_APPROVAL');
+
+      // Approve -> APPROVED
+      const appRes = await adminAgent
+        .patch(`/api/v1/admin/deliverables/${reelId}/approve`)
+        .set('x-csrf-token', adminCsrf);
+      expect(appRes.status).toBe(200);
+      expect(appRes.body.data.status).toBe('APPROVED');
+
+      // Create a second deliverable that stays PENDING_APPROVAL (must not show to client)
+      const secondRes = await adminAgent
+        .post('/api/v1/admin/deliverables')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          clientId: clientAId,
+          subscriptionId: decSubId,
+          type: 'STATIC_POST',
+          title: 'Unapproved Draft Post',
+          internalNote: 'Secret note',
+        });
+      await adminAgent
+        .patch(`/api/v1/admin/deliverables/${secondRes.body.data._id}/publish`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ publishedDate: '2026-12-21' });
+    });
+  });
+
+  describe('Story Counter Management', () => {
+    it('submits, approves, and corrects story counts while preventing negatives', async () => {
+      const negRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${decSubId}/stories/submit`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ count: -5 });
+      expect(negRes.status).toBe(400);
+
+      const subRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${decSubId}/stories/submit`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ count: 18, note: 'Week 3 stories' });
+      expect(subRes.status).toBe(200);
+      expect(subRes.body.data.subscription.storySubmittedCount).toBe(18);
+      expect(subRes.body.data.subscription.storyApprovedCount).toBe(0);
+
+      const appRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${decSubId}/stories/approve`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ approvedCount: 15 });
+      expect(appRes.status).toBe(200);
+      expect(appRes.body.data.subscription.storyApprovedCount).toBe(15);
+
+      const corrRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${decSubId}/stories/correct`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ submittedCount: 18, approvedCount: 14, reason: '1 story expired early' });
+      expect(corrRes.status).toBe(200);
+      expect(corrRes.body.data.subscription.storyApprovedCount).toBe(14);
+    });
+  });
+
+  describe('Client Portal Security & Visibility', () => {
+    it('logs in Client A and verifies only approved data is visible', async () => {
+      clientAAgent = request.agent(app);
+      const loginRes = await clientAAgent
+        .post('/api/v1/auth/login')
+        .send({ email: clientAEmail, password: clientAPassword });
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.data.user.role).toBe('client');
+      clientACsrf = extractCsrf(loginRes);
+
+      const dashRes = await clientAAgent.get('/api/v1/client/dashboard?month=12&year=2026');
+      expect(dashRes.status).toBe(200);
+      // 1 approved reel + 14 approved stories = 15 completed
+      expect(dashRes.body.data.progress.summary.overallCompleted).toBe(15);
+      expect(dashRes.body.data.progress.categories.stories.completed).toBe(14);
+      // Must NOT expose pending or submitted counts
+      expect(dashRes.body.data.progress.categories.stories.submitted).toBeUndefined();
+
+      const delivRes = await clientAAgent.get('/api/v1/client/deliverables?month=12&year=2026');
+      expect(delivRes.status).toBe(200);
+      expect(delivRes.body.data).toHaveLength(1);
+      expect(delivRes.body.data[0].title).toBe('Morning Yoga Routine Reel');
+      expect(delivRes.body.data[0].internalNote).toBeUndefined();
+    });
+
+    it('blocks Client A from accessing admin endpoints', async () => {
+      const res = await clientAAgent.get('/api/v1/admin/clients');
+      expect(res.status).toBe(403);
+
+      const logsRes = await clientAAgent.get('/api/v1/admin/activity-logs');
+      expect(logsRes.status).toBe(403);
+    });
+
+    it('prevents Client B from seeing Client A data', async () => {
+      clientBAgent = request.agent(app);
+      await clientBAgent
+        .post('/api/v1/auth/login')
+        .send({ email: clientBEmail, password: clientBPassword });
+
+      // Even if Client B passes Client A's ID in query, backend ignores it and uses req.client
+      const delivRes = await clientBAgent.get(
+        `/api/v1/client/deliverables?month=12&year=2026&clientId=${clientAId}`
+      );
+      expect(delivRes.status).toBe(200);
+      expect(delivRes.body.data).toHaveLength(0);
+    });
+
+    it('reverts deliverable approval and verifies client progress drops', async () => {
+      const revRes = await adminAgent
+        .patch(`/api/v1/admin/deliverables/${reelId}/revert-approval`)
+        .set('x-csrf-token', adminCsrf);
+      expect(revRes.status).toBe(200);
+
+      const dashRes = await clientAAgent.get('/api/v1/client/dashboard?month=12&year=2026');
+      expect(dashRes.body.data.progress.summary.overallCompleted).toBe(14);
+    });
+
+    it('blocks inactive client from logging in', async () => {
+      const deactRes = await adminAgent
+        .patch(`/api/v1/admin/clients/${clientBId}/status`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ status: 'inactive' });
+      expect(deactRes.status).toBe(200);
+
+      const loginRes = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: clientBEmail, password: clientBPassword });
+      expect(loginRes.status).toBe(403);
+    });
+
+    it('records append-only activity logs for admin review', async () => {
+      const count = await ActivityLog.countDocuments();
+      expect(count).toBeGreaterThan(5);
+    });
+  });
+});
