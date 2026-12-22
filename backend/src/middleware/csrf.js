@@ -33,6 +33,11 @@ export function verifyCsrf(req, _res, next) {
     return next();
   }
 
+  // Requests authenticated via explicit Bearer header are not vulnerable to CSRF.
+  if (req.headers.authorization?.startsWith('Bearer ')) {
+    return next();
+  }
+
   const cookieToken = req.cookies?.[CSRF_COOKIE_NAME];
   const headerToken = req.headers['x-csrf-token'];
 

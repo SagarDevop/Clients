@@ -8,7 +8,10 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 export const AUTH_COOKIE_NAME = 'cp_auth';
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const token = req.cookies?.[AUTH_COOKIE_NAME];
+  const authHeader = req.headers.authorization;
+  const bearerToken =
+    authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
+  const token = req.cookies?.[AUTH_COOKIE_NAME] || bearerToken;
   if (!token) {
     throw new ApiError(401, 'Authentication required');
   }

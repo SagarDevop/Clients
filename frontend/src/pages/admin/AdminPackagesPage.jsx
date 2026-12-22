@@ -134,8 +134,8 @@ export function AdminPackagesPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#172B4D]">Packages</h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h1 className="text-xl font-semibold text-white">Packages</h1>
+          <p className="text-xs text-white/85 mt-0.5">
             Reusable monthly service templates. Editing a template does not overwrite existing client snapshots.
           </p>
         </div>

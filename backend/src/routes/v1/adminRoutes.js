@@ -13,6 +13,7 @@ import {
   createDeliverableSchema,
   updateDeliverableSchema,
   publishDeliverableSchema,
+  quickDeliverSchema,
 } from '../../validators/deliverableValidators.js';
 import {
   submitStoriesSchema,
@@ -50,6 +51,7 @@ import {
   approveDeliverable,
   revertDeliverableApproval,
   deleteDeliverable,
+  quickDeliver,
 } from '../../controllers/adminDeliverableController.js';
 import {
   submitStoryCount,
@@ -93,6 +95,7 @@ router.patch('/subscriptions/:id/stories/correct', validateBody(correctStoriesSc
 
 // Deliverables
 router.post('/deliverables', validateBody(createDeliverableSchema), createDeliverable);
+router.post('/deliverables/quick-deliver', validateBody(quickDeliverSchema), quickDeliver);
 router.get('/deliverables', listDeliverables);
 router.patch('/deliverables/:id', validateBody(updateDeliverableSchema), updateDeliverable);
 router.patch('/deliverables/:id/publish', validateBody(publishDeliverableSchema), publishDeliverable);

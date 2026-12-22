@@ -64,6 +64,7 @@ export const login = asyncHandler(async (req, res) => {
       },
       client: clientProfile,
       csrfToken,
+      token,
     },
   });
 });

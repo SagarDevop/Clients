@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { api, setCsrfToken } from '../api/axios';
+import { api, setCsrfToken, setAuthToken } from '../api/axios';
 
 const AuthContext = createContext(null);
 
@@ -35,6 +35,9 @@ export function AuthProvider({ children }) {
     if (res.data.data.csrfToken) {
       setCsrfToken(res.data.data.csrfToken);
     }
+    if (res.data.data.token) {
+      setAuthToken(res.data.data.token);
+    }
     return res.data.data;
   };
 
@@ -45,6 +48,7 @@ export function AuthProvider({ children }) {
       setUser(null);
       setClient(null);
       setCsrfToken(null);
+      setAuthToken(null);
     }
   };
 

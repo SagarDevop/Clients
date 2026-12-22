@@ -1,60 +1,140 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, CalendarRange, Mail, Phone, Building2 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
-import { formatDate, getMonthLabel } from '../../utils/formatters';
+import { formatDate, getMonthLabel, getCurrentMonthYearIST } from '../../utils/formatters';
+import { MONTHS } from '../../utils/constants';
 import { StatusBadge } from '../../components/common/Badge';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton';
+import { DeliverableBoxGrid } from '../../components/admin/DeliverableBoxGrid';
 
 export function AdminClientDetailPage() {
   const { id } = useParams();
+  const ist = getCurrentMonthYearIST();
+  const [month, setMonth] = useState(ist.month);
+  const [year, setYear] = useState(ist.year);
+
   const [data, setData] = useState(null);
+  const [activeSub, setActiveSub] = useState(null);
+  const [deliverables, setDeliverables] = useState([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
 
-  useEffect(() => {
-    (async () => {
-      setLoading(true);
-      try {
-        const res = await api.get(`/admin/clients/${id}`);
-        setData(res.data.data);
-      } catch (err) {
-        toast.error(err.message);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [id, toast]);
+  const loadClientAndDeliverables = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [clientRes, subRes] = await Promise.all([
+        api.get(`/admin/clients/${id}`),
+        api.get('/admin/subscriptions', { params: { clientId: id, month, year } }),
+      ]);
+      setData(clientRes.data.data);
 
-  if (loading) return <TableSkeleton rows={5} />;
+      const sub = subRes.data.data[0] || null;
+      setActiveSub(sub);
+
+      if (sub) {
+        const delivRes = await api.get('/admin/deliverables', {
+          params: { subscriptionId: sub._id, limit: 200 },
+        });
+        setDeliverables(delivRes.data.data);
+      } else {
+        setDeliverables([]);
+      }
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [id, month, year, toast]);
+
+  useEffect(() => {
+    loadClientAndDeliverables();
+  }, [loadClientAndDeliverables]);
+
+  if (loading && !data) return <TableSkeleton rows={5} />;
   if (!data) return null;
 
   const { client, subscriptions } = data;
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
         <Link
           to="/admin/clients"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#172B4D] mb-2"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#DC2626] mb-2"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Clients
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold text-[#172B4D]">{client.businessName}</h1>
+            <h1 className="text-xl font-semibold text-[#0F172A]">{client.businessName}</h1>
             <StatusBadge status={client.status} />
           </div>
           <Link
-            to={`/admin/deliverables?clientId=${client._id}`}
-            className="text-xs font-medium px-3 py-1.5 rounded-md bg-[#172B4D] text-white hover:bg-[#1E3A66]"
+            to={`/admin/deliverables?clientId=${client._id}&month=${month}&year=${year}`}
+            className="text-xs font-medium px-3 py-1.5 rounded-md bg-[#DC2626] text-white hover:bg-[#B91C1C]"
           >
-            Manage Deliverables
+            Full Deliverables Table
           </Link>
         </div>
       </div>
 
+      {/* Quick Delivery Box Tracker */}
+      <div className="space-y-3">
+        <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A]">
+              Quick Delivery Tracker — {getMonthLabel(month)} {year}
+            </h2>
+            <p className="text-xs text-[#64748B]">
+              Green boxes are delivered. Click any empty box to mark as delivered.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+            >
+              {MONTHS.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <select
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+            >
+              {[ist.year - 1, ist.year, ist.year + 1].map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {activeSub ? (
+          <DeliverableBoxGrid
+            subscription={activeSub}
+            deliverables={deliverables}
+            onUpdated={loadClientAndDeliverables}
+          />
+        ) : (
+          <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 text-center text-xs text-[#64748B]">
+            No subscription found for {getMonthLabel(month)} {year}.{' '}
+            <Link to="/admin/monthly" className="text-[#DC2626] font-medium hover:underline">
+              Create one in Monthly Management
+            </Link>
+            .
+          </div>
+        )}
+      </div>
+
+      {/* Profile Info Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2">
           <div className="text-xs font-semibold text-[#64748B] uppercase">Contact Details</div>
@@ -76,7 +156,7 @@ export function AdminClientDetailPage() {
 
         <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2">
           <div className="text-xs font-semibold text-[#64748B] uppercase">Default Package</div>
-          <div className="text-sm font-medium text-[#172B4D]">
+          <div className="text-sm font-medium text-[#0F172A]">
             {client.defaultPackageId?.name || 'Unassigned'}
           </div>
           {client.defaultPackageId?.deliverables && (
@@ -98,10 +178,11 @@ export function AdminClientDetailPage() {
         </div>
       </div>
 
+      {/* Subscriptions History */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center gap-2">
-          <CalendarRange className="w-4 h-4 text-[#172B4D]" />
-          <h2 className="text-sm font-semibold text-[#172B4D]">Monthly Subscriptions History</h2>
+          <CalendarRange className="w-4 h-4 text-[#DC2626]" />
+          <h2 className="text-sm font-semibold text-[#0F172A]">Monthly Subscriptions History</h2>
         </div>
         {subscriptions.length === 0 ? (
           <div className="p-6 text-center text-xs text-[#64748B]">
@@ -117,13 +198,12 @@ export function AdminClientDetailPage() {
                   <th className="py-2.5 px-4">Targets (R / P / C / S / O)</th>
                   <th className="py-2.5 px-4">Stories (App / Sub)</th>
                   <th className="py-2.5 px-4">Status</th>
-                  <th className="py-2.5 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0]">
                 {subscriptions.map((s) => (
                   <tr key={s._id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3 px-4 font-medium text-[#172B4D]">
+                    <td className="py-3 px-4 font-medium text-[#0F172A]">
                       {getMonthLabel(s.month)} {s.year}
                     </td>
                     <td className="py-3 px-4 text-xs text-[#334155]">{s.packageSnapshot?.name}</td>
@@ -137,14 +217,6 @@ export function AdminClientDetailPage() {
                     </td>
                     <td className="py-3 px-4">
                       <StatusBadge status={s.subscriptionStatus} />
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <Link
-                        to={`/admin/deliverables?clientId=${client._id}&month=${s.month}&year=${s.year}`}
-                        className="text-xs font-medium text-[#172B4D] hover:underline"
-                      >
-                        View Work
-                      </Link>
                     </td>
                   </tr>
                 ))}

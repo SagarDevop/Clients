@@ -152,8 +152,8 @@ export function AdminClientsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#172B4D]">Clients</h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h1 className="text-xl font-semibold text-white">Clients</h1>
+          <p className="text-xs text-white/85 mt-0.5">
             Manage agency client accounts, assigned packages, and portal credentials.
           </p>
         </div>

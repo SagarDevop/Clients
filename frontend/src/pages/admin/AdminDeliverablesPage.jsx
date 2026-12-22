@@ -20,6 +20,7 @@ import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
+import { DeliverableBoxGrid } from '../../components/admin/DeliverableBoxGrid';
 
 export function AdminDeliverablesPage() {
   const [searchParams] = useSearchParams();
@@ -236,8 +237,8 @@ export function AdminDeliverablesPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#172B4D]">Deliverables Manager</h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h1 className="text-xl font-semibold text-white">Deliverables Manager</h1>
+          <p className="text-xs text-white/85 mt-0.5">
             Track planned, published, and approved deliverables per client month.
           </p>
         </div>
@@ -320,19 +321,13 @@ export function AdminDeliverablesPage() {
         </div>
       </div>
 
-      {/* Subscription Progress Strip */}
-      {subscription?.progress && (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center gap-4 text-xs">
-          <span className="font-semibold text-[#172B4D]">
-            {subscription.packageSnapshot?.name} ({getMonthLabel(month)} {year}):
-          </span>
-          {Object.values(subscription.progress.categories).map((cat) => (
-            <span key={cat.type} className="text-[#475569]">
-              {cat.label}: <strong className="text-[#172B4D]">{cat.approved}</strong>/{cat.target}
-              {cat.extra > 0 && <span className="text-[#16A34A]"> (+{cat.extra})</span>}
-            </span>
-          ))}
-        </div>
+      {/* Subscription Progress Strip & Box Grid */}
+      {subscription && (
+        <DeliverableBoxGrid
+          subscription={subscription}
+          deliverables={deliverables}
+          onUpdated={loadData}
+        />
       )}
 
       {/* Deliverables Table */}

@@ -42,14 +42,14 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg p-6 sm:p-8">
+    <div className="min-h-screen bg-[#DC2626] flex flex-col items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border border-[#FECACA] rounded-lg p-6 sm:p-8 shadow-sm">
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-md bg-[#172B4D] text-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-md bg-[#DC2626] text-white flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-[#172B4D] leading-tight">Client Portal</h1>
+            <h1 className="text-lg font-semibold text-[#DC2626] leading-tight">Client Portal</h1>
             <p className="text-xs text-[#64748B]">Agency Delivery & Progress Management</p>
           </div>
         </div>

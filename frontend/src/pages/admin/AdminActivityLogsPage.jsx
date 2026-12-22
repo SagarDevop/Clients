@@ -77,8 +77,8 @@ export function AdminActivityLogsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-[#172B4D]">Activity Logs</h1>
-        <p className="text-xs text-[#64748B] mt-0.5">
+        <h1 className="text-xl font-semibold text-white">Activity Logs</h1>
+        <p className="text-xs text-white/85 mt-0.5">
           Immutable audit trail of all administrative actions. Never exposed to clients.
         </p>
       </div>

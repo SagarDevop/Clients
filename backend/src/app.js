@@ -14,11 +14,15 @@ export function createApp() {
   app.set('trust proxy', 1);
   app.use(helmet());
 
-  const allowedOrigins = env.clientOrigin.split(',').map((o) => o.trim());
+  const allowedOrigins = env.clientOrigin
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
+        const normalized = origin ? origin.replace(/\/+$/, '') : origin;
+        if (!normalized || allowedOrigins.includes(normalized)) {
           callback(null, true);
         } else {
           callback(new Error('Not allowed by CORS'));

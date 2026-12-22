@@ -47,8 +47,8 @@ export function ClientDeliverablesPage() {
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-[#172B4D]">My Deliverables</h1>
-          <p className="text-xs text-[#64748B]">Approved & published content for your account.</p>
+          <h1 className="text-lg font-semibold text-white">My Deliverables</h1>
+          <p className="text-xs text-white/85">Approved & published content for your account.</p>
         </div>
         <div className="flex items-center gap-2">
           <select

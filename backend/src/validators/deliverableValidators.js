@@ -35,3 +35,12 @@ export const publishDeliverableSchema = z.object({
   publishedDate: z.string().min(1, 'Published date is required'),
   publishedUrl: optionalUrl,
 });
+
+export const quickDeliverSchema = z.object({
+  clientId: z.string().min(1, 'Client ID is required'),
+  subscriptionId: z.string().min(1, 'Subscription ID is required'),
+  type: z.enum(DELIVERABLE_TYPES),
+  title: z.string().trim().max(200).optional().default(''),
+  publishedDate: z.string().optional(),
+  publishedUrl: optionalUrl,
+});

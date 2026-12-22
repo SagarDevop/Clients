@@ -36,7 +36,7 @@ export function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex">
+    <div className="min-h-screen bg-[#DC2626] flex">
       {/* Mobile / Tablet backdrop */}
       {sidebarOpen && (
         <div
@@ -47,7 +47,7 @@ export function AdminLayout() {
 
       {/* Fixed Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#172B4D] text-white flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#991B1B] text-white flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -105,12 +105,12 @@ export function AdminLayout() {
 
       {/* Main Content Wrapper */}
       <div className="flex-1 lg:pl-60 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <header className="h-14 bg-white border-b border-[#FECACA] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-md border border-[#E2E8F0] text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="lg:hidden p-1.5 rounded-md border border-[#FECACA] text-[#DC2626] hover:bg-[#FEF2F2]"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
@@ -119,7 +119,7 @@ export function AdminLayout() {
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden sm:inline-block text-xs text-[#64748B]">{user?.email}</span>
-            <span className="px-2 py-0.5 text-xs font-medium rounded bg-[#172B4D]/10 text-[#172B4D]">
+            <span className="px-2 py-0.5 text-xs font-medium rounded bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
               Admin
             </span>
           </div>

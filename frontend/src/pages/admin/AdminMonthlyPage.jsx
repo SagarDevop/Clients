@@ -173,8 +173,8 @@ export function AdminMonthlyPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#172B4D]">Monthly Management</h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h1 className="text-xl font-semibold text-white">Monthly Management</h1>
+          <p className="text-xs text-white/85 mt-0.5">
             Calendar-based monthly snapshots & aggregate story counter management.
           </p>
         </div>

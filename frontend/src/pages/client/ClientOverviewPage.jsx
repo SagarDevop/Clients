@@ -52,8 +52,8 @@ export function ClientOverviewPage() {
       {/* Welcome & Month Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-[#64748B]">Welcome back, {clientInfo?.contactPerson}</p>
-          <h1 className="text-lg font-semibold text-[#172B4D]">{clientInfo?.businessName}</h1>
+          <p className="text-xs text-white/85">Welcome back, {clientInfo?.contactPerson}</p>
+          <h1 className="text-lg font-semibold text-white">{clientInfo?.businessName}</h1>
         </div>
         <div className="flex items-center gap-2">
           <select

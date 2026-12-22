@@ -277,3 +277,61 @@ export const deleteDeliverable = asyncHandler(async (req, res) => {
     message: 'Deliverable deleted successfully',
   });
 });
+
+export const quickDeliver = asyncHandler(async (req, res) => {
+  const { clientId, subscriptionId, type, title, publishedDate, publishedUrl } = req.body;
+
+  const subscription = await MonthlySubscription.findById(subscriptionId);
+  if (!subscription) {
+    throw new ApiError(404, 'Monthly subscription not found');
+  }
+  if (subscription.clientId.toString() !== clientId) {
+    throw new ApiError(400, 'Subscription does not belong to the specified client');
+  }
+
+  const existingCount = await Deliverable.countDocuments({
+    subscriptionId,
+    type,
+    status: 'APPROVED',
+  });
+
+  const typeLabelMap = {
+    REEL: 'Reel',
+    STATIC_POST: 'Static Post',
+    CAROUSEL: 'Carousel',
+    OTHER: 'Other Deliverable',
+  };
+
+  const finalTitle = title?.trim() || `${typeLabelMap[type] || type} #${existingCount + 1}`;
+  const now = new Date();
+  const pubDate = publishedDate ? new Date(publishedDate) : now;
+
+  const deliverable = await Deliverable.create({
+    clientId,
+    subscriptionId,
+    type,
+    title: finalTitle,
+    publishedDate: pubDate,
+    publishedUrl: publishedUrl || '',
+    status: 'APPROVED',
+    approvedAt: now,
+    approvedBy: req.user._id,
+    createdBy: req.user._id,
+    updatedBy: req.user._id,
+  });
+
+  await recordActivity({
+    actorId: req.user._id,
+    clientId,
+    subscriptionId,
+    deliverableId: deliverable._id,
+    action: 'DELIVERABLE_APPROVED',
+    newValue: { type, title: finalTitle, status: 'APPROVED', publishedUrl: deliverable.publishedUrl },
+    description: `Quick-delivered and approved ${typeLabelMap[type] || type} "${finalTitle}"`,
+  });
+
+  res.status(201).json({
+    success: true,
+    data: deliverable,
+  });
+});

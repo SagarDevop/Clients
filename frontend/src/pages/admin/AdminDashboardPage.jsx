@@ -116,8 +116,8 @@ export function AdminDashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#172B4D]">Agency Dashboard</h1>
-          <p className="text-xs text-[#64748B] mt-0.5">
+          <h1 className="text-xl font-semibold text-white">Agency Dashboard</h1>
+          <p className="text-xs text-white/85 mt-0.5">
             Delivery overview for {getMonthLabel(month)} {year}
           </p>
         </div>
@@ -317,8 +317,8 @@ export function AdminDashboardPage() {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="Approved" stackId="a" fill="#172B4D" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="Remaining" stackId="a" fill="#E2E8F0" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Approved" stackId="a" fill="#DC2626" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="Remaining" stackId="a" fill="#FEE2E2" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -328,7 +328,7 @@ export function AdminDashboardPage() {
       {/* Client Overview Table */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-[#172B4D]">Client Overview</h2>
+          <h2 className="text-sm font-semibold text-white">Client Overview</h2>
           <div className="flex items-center gap-2">
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#94A3B8] absolute left-2.5 top-1/2 -translate-y-1/2" />
