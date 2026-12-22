@@ -95,13 +95,13 @@ export function ClientFeedbackPage() {
           placeholder="Write your feedback here..."
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          className="w-full p-3 text-sm bg-[#F5F6FC] border border-[#E8EAF2] rounded-xl focus:outline-none focus:border-[#2457F5]"
+          className="w-full p-3 text-sm bg-[#F5F6FC] border border-[#E8EAF2] rounded-xl focus:outline-none focus:border-[#DC2626]"
         />
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full h-10 rounded-full bg-[#2457F5] hover:bg-[#1E4AD4] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+          className="w-full h-10 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
         >
           <Send className="w-3.5 h-3.5" /> {submitting ? 'Sending...' : 'Send Feedback'}
         </button>
@@ -141,7 +141,7 @@ export function ClientFeedbackPage() {
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
                       fb.status === 'REVIEWED'
                         ? 'bg-[#DCFCE7] text-[#16A34A]'
-                        : 'bg-[#EEF2FF] text-[#2457F5]'
+                        : 'bg-[#FEF2F2] text-[#DC2626]'
                     }`}
                   >
                     {fb.status === 'REVIEWED' ? 'Reviewed' : 'Sent'}

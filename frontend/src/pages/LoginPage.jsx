@@ -44,18 +44,18 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-4 gap-3">
+    <div className="min-h-screen bg-[#F5F6FC] flex flex-col items-center justify-center p-4 gap-3">
       <div className="w-full max-w-md">
         <InstallAppBanner />
       </div>
-      <div className="w-full max-w-md bg-white border border-[#E2E8F0] rounded-lg p-6 sm:p-8">
+      <div className="w-full max-w-md bg-white border border-[#E8EAF2] rounded-2xl shadow-[0_2px_10px_rgba(23,25,35,0.04)] p-6 sm:p-8">
         <div className="flex items-center gap-2.5 mb-6">
-          <div className="w-9 h-9 rounded-md bg-[#172B4D] text-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-[#DC2626] text-white flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold text-[#172B4D] leading-tight">Client Portal</h1>
-            <p className="text-xs text-[#64748B]">Agency Delivery & Progress Management</p>
+            <h1 className="text-lg font-bold text-[#171923] leading-tight">Client Portal</h1>
+            <p className="text-xs text-[#747B8C]">Agency Delivery & Progress Management</p>
           </div>
         </div>
 

@@ -1,9 +1,9 @@
 const VARIANT_CLASSES = {
-  navy: 'bg-[#172B4D]/10 text-[#172B4D] border-[#172B4D]/20',
-  slate: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
-  success: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  warning: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',
-  danger: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+  navy: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
+  slate: 'bg-[#F5F6FC] text-[#747B8C] border-[#E8EAF2]',
+  success: 'bg-[#DCFCE7] text-[#16A34A] border-[#BBF7D0]',
+  warning: 'bg-[#FEF3C7] text-[#D97706] border-[#FDE68A]',
+  danger: 'bg-[#FEE2E2] text-[#DC2626] border-[#FECACA]',
 };
 
 export function Badge({ children, variant = 'slate', className = '' }) {

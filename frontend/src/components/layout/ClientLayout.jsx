@@ -39,7 +39,7 @@ export function ClientLayout() {
       <header className="bg-[#F5F6FC]/95 backdrop-blur-sm sticky top-0 z-20 select-none border-b border-[#E8EAF2]/70">
         <div className="max-w-lg mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <Link to="/portal" className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-[#2457F5] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-[#DC2626] text-white flex items-center justify-center font-bold text-sm shrink-0">
               J
             </div>
             <div className="min-w-0">
@@ -83,7 +83,7 @@ export function ClientLayout() {
             <button
               type="button"
               onClick={() => setMenuOpen((o) => !o)}
-              className="w-9 h-9 rounded-full bg-[#2457F5] text-white text-xs font-semibold flex items-center justify-center overflow-hidden border border-[#E8EAF2] cursor-pointer"
+              className="w-9 h-9 rounded-full bg-[#DC2626] text-white text-xs font-semibold flex items-center justify-center overflow-hidden border border-[#E8EAF2] cursor-pointer"
               aria-label="Profile menu"
             >
               {client?.logo ? (
@@ -138,7 +138,7 @@ export function ClientLayout() {
               className={({ isActive }) =>
                 `flex-1 text-center py-1.5 rounded-full text-xs font-semibold transition-colors ${
                   isActive
-                    ? 'bg-[#2457F5] text-white'
+                    ? 'bg-[#DC2626] text-white'
                     : 'text-[#747B8C] hover:text-[#171923]'
                 }`
               }
@@ -165,7 +165,7 @@ export function ClientLayout() {
               end={end}
               className={({ isActive }) =>
                 `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                  isActive ? 'text-[#2457F5]' : 'text-[#747B8C]'
+                  isActive ? 'text-[#DC2626]' : 'text-[#747B8C]'
                 }`
               }
             >
@@ -173,7 +173,7 @@ export function ClientLayout() {
                 <>
                   <div
                     className={`px-3.5 py-1 rounded-full transition-colors ${
-                      isActive ? 'bg-[#EEF2FF]' : ''
+                      isActive ? 'bg-[#FEF2F2]' : ''
                     }`}
                   >
                     <Icon className="w-4 h-4" />

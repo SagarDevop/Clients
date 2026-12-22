@@ -100,7 +100,7 @@ export function ClientActivityPage() {
           {events.map((ev) => (
             <div key={ev.id} className="p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
@@ -117,7 +117,7 @@ export function ClientActivityPage() {
                   href={ev.publishedUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 p-1.5 text-[#747B8C] hover:text-[#2457F5]"
+                  className="shrink-0 p-1.5 text-[#747B8C] hover:text-[#DC2626]"
                   aria-label="Open published link"
                 >
                   <ExternalLink className="w-4 h-4" />

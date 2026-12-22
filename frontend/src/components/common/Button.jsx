@@ -1,9 +1,9 @@
 const VARIANT_STYLES = {
-  primary: 'bg-[#172B4D] text-white hover:bg-[#1E3A66] border border-[#172B4D]',
-  secondary: 'bg-white text-[#172B4D] border border-[#E2E8F0] hover:bg-[#F8FAFC]',
-  danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626]',
+  primary: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626]',
+  secondary: 'bg-white text-[#171923] border border-[#E8EAF2] hover:bg-[#F5F6FC]',
+  danger: 'bg-[#991B1B] text-white hover:bg-[#7F1D1D] border border-[#991B1B]',
   success: 'bg-[#16A34A] text-white hover:bg-[#15803D] border border-[#16A34A]',
-  ghost: 'bg-transparent text-[#64748B] hover:text-[#172B4D] hover:bg-[#F1F5F9] border border-transparent',
+  ghost: 'bg-transparent text-[#747B8C] hover:text-[#DC2626] hover:bg-[#FEF2F2] border border-transparent',
 };
 
 const SIZE_STYLES = {
@@ -26,7 +26,7 @@ export function Button({
     <button
       type={type}
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+      className={`inline-flex items-center justify-center gap-1.5 rounded-full font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
         VARIANT_STYLES[variant] || VARIANT_STYLES.primary
       } ${SIZE_STYLES[size] || SIZE_STYLES.md} ${className}`}
       {...props}

@@ -342,8 +342,8 @@ export function AdminDashboardPage() {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#64748B' }} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="Approved" stackId="a" fill="#172B4D" radius={[0, 0, 0, 0]} />
-                <Bar dataKey="Remaining" stackId="a" fill="#E2E8F0" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Approved" stackId="a" fill="#DC2626" radius={[0, 0, 0, 0]} />
+                <Bar dataKey="Remaining" stackId="a" fill="#E8EAF2" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

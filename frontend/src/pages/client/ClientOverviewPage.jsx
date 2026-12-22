@@ -63,7 +63,7 @@ function CircularProgress({ percent = 0 }) {
           cy="48"
           r={radius}
           fill="none"
-          stroke={clamped >= 100 ? '#16A34A' : '#2457F5'}
+          stroke={clamped >= 100 ? '#16A34A' : '#DC2626'}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -194,7 +194,7 @@ export function ClientOverviewPage() {
 
         {/* Pill Switcher */}
         <div className="flex items-center gap-2 pt-1">
-          <span className="px-4 py-1.5 rounded-full bg-[#2457F5] text-white text-xs font-semibold">
+          <span className="px-4 py-1.5 rounded-full bg-[#DC2626] text-white text-xs font-semibold">
             Overview
           </span>
           <Link
@@ -215,7 +215,7 @@ export function ClientOverviewPage() {
         />
       ) : (
         <>
-          <div className="bg-gradient-to-br from-white via-white to-[#EEF2FF] border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] space-y-3">
+          <div className="bg-gradient-to-br from-white via-white to-[#FEF2F2] border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-[#171923]">Monthly Progress</h2>
               <div className="inline-flex items-center gap-1.5 bg-white border border-[#E8EAF2] rounded-full px-2.5 py-1 text-xs font-medium text-[#171923]">
@@ -281,7 +281,7 @@ export function ClientOverviewPage() {
                       className="bg-[#F5F6FC]/70 border border-[#E8EAF2] rounded-xl p-3 space-y-2"
                     >
                       <div className="flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -296,7 +296,7 @@ export function ClientOverviewPage() {
                       <div className="w-full h-1.5 bg-[#E8EAF2] rounded-full overflow-hidden">
                         <div
                           className={`h-1.5 rounded-full transition-all duration-300 ${
-                            isDone ? 'bg-[#16A34A]' : 'bg-[#2457F5]'
+                            isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
                           }`}
                           style={{ width: `${Math.min(100, cat.progressPercent)}%` }}
                         />
@@ -312,7 +312,7 @@ export function ClientOverviewPage() {
           {payment && (payment.monthlyFee > 0 || payment.amountPaid > 0) && (
             <div className="bg-white border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                   <Wallet className="w-4 h-4" />
                 </div>
                 <div>
@@ -362,7 +362,7 @@ export function ClientOverviewPage() {
               <h2 className="text-sm font-semibold text-[#171923]">Recent Delivered Content</h2>
               <Link
                 to="/portal/deliverables"
-                className="text-xs font-semibold text-[#2457F5] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-semibold text-[#DC2626] hover:underline inline-flex items-center gap-1"
               >
                 See all <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -382,7 +382,7 @@ export function ClientOverviewPage() {
                       className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F5F6FC]/60 border border-[#E8EAF2]"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-lg bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                           <Icon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -404,7 +404,7 @@ export function ClientOverviewPage() {
                             href={item.publishedUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="p-1.5 text-[#747B8C] hover:text-[#2457F5]"
+                            className="p-1.5 text-[#747B8C] hover:text-[#DC2626]"
                             aria-label="Open published post"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />

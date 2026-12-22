@@ -158,7 +158,7 @@ export function ClientDeliverablesPage() {
               }}
               className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                 active
-                  ? 'bg-[#2457F5] text-white'
+                  ? 'bg-[#DC2626] text-white'
                   : 'bg-white border border-[#E8EAF2] text-[#171923] hover:bg-[#F8FAFC]'
               }`}
             >
@@ -187,9 +187,9 @@ export function ClientDeliverablesPage() {
                     setCustomFilter(cat.name);
                   }
                 }}
-                className="w-full text-left bg-white border border-[#E8EAF2] rounded-2xl p-3.5 shadow-[0_2px_10px_rgba(23,25,35,0.04)] flex items-center gap-3 hover:border-[#2457F5]/40 transition-colors cursor-pointer"
+                className="w-full text-left bg-white border border-[#E8EAF2] rounded-2xl p-3.5 shadow-[0_2px_10px_rgba(23,25,35,0.04)] flex items-center gap-3 hover:border-[#DC2626]/40 transition-colors cursor-pointer"
               >
-                <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0 space-y-1.5">
@@ -202,7 +202,7 @@ export function ClientDeliverablesPage() {
                   <div className="w-full h-1.5 bg-[#E8EAF2] rounded-full overflow-hidden">
                     <div
                       className={`h-1.5 rounded-full transition-all duration-300 ${
-                        isDone ? 'bg-[#16A34A]' : 'bg-[#2457F5]'
+                        isDone ? 'bg-[#16A34A]' : 'bg-[#DC2626]'
                       }`}
                       style={{ width: `${Math.min(100, cat.progressPercent)}%` }}
                     />
@@ -240,7 +240,7 @@ export function ClientDeliverablesPage() {
                   className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F5F6FC]/60 border border-[#E8EAF2]"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
@@ -263,7 +263,7 @@ export function ClientDeliverablesPage() {
                         href={item.publishedUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1.5 text-[#747B8C] hover:text-[#2457F5]"
+                        className="p-1.5 text-[#747B8C] hover:text-[#DC2626]"
                         aria-label="Open published content"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />

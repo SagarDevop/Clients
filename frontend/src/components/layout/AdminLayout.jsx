@@ -36,31 +36,33 @@ export function AdminLayout() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex">
+    <div className="min-h-screen bg-[#F5F6FC] text-[#171923] flex">
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#0F172A]/40 lg:hidden"
+          className="fixed inset-0 z-30 bg-[#171923]/30 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-60 bg-[#172B4D] text-white flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-60 bg-white border-r border-[#E8EAF2] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-14 px-4 flex items-center justify-between border-b border-white/10">
+        <div className="h-14 px-4 flex items-center justify-between border-b border-[#E8EAF2]">
           <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-5 h-5 text-white/90" />
+            <div className="w-8 h-8 rounded-xl bg-[#DC2626] text-white flex items-center justify-center">
+              <ShieldCheck className="w-4 h-4" />
+            </div>
             <div>
-              <div className="text-sm font-semibold tracking-tight leading-none">Client Portal</div>
-              <div className="text-[11px] text-white/60 mt-0.5">Agency Admin</div>
+              <div className="text-sm font-bold text-[#171923] leading-none">Client Portal</div>
+              <div className="text-[11px] text-[#747B8C] mt-0.5">Agency Admin</div>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="lg:hidden text-white/70 hover:text-white p-1"
+            className="lg:hidden text-[#747B8C] hover:text-[#171923] p-1"
             aria-label="Close sidebar"
           >
             <X className="w-4 h-4" />
@@ -75,10 +77,10 @@ export function AdminLayout() {
               end={end}
               onClick={() => setSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                `flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
                   isActive
-                    ? 'bg-white/15 text-white'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
+                    ? 'bg-[#FEF2F2] text-[#DC2626] font-semibold'
+                    : 'text-[#747B8C] hover:bg-[#F5F6FC] hover:text-[#171923]'
                 }`
               }
             >
@@ -88,12 +90,12 @@ export function AdminLayout() {
           ))}
         </nav>
 
-        <div className="p-3 border-t border-white/10">
-          <div className="px-3 py-2 text-xs text-white/60 truncate">{user?.email}</div>
+        <div className="p-3 border-t border-[#E8EAF2]">
+          <div className="px-3 py-2 text-xs text-[#747B8C] truncate">{user?.email}</div>
           <button
             type="button"
             onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium text-white/80 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-[#747B8C] hover:bg-[#FEF2F2] hover:text-[#DC2626] transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -102,21 +104,21 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex-1 lg:pl-60 flex flex-col min-w-0">
-        <header className="h-14 bg-white border-b border-[#E2E8F0] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
+        <header className="h-14 bg-white/95 backdrop-blur-sm border-b border-[#E8EAF2] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-1.5 rounded-md border border-[#E2E8F0] text-[#172B4D] hover:bg-[#F8FAFC]"
+              className="lg:hidden p-1.5 rounded-lg border border-[#E8EAF2] text-[#171923] hover:bg-[#F5F6FC]"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <span className="text-sm font-medium text-[#64748B]">Agency Operations</span>
+            <span className="text-sm font-medium text-[#747B8C]">Agency Operations</span>
           </div>
           <div className="flex items-center gap-3">
             <span
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#64748B]"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#747B8C]"
               title={connected ? 'Real-time updates connected' : 'Reconnecting...'}
             >
               <span
@@ -126,8 +128,8 @@ export function AdminLayout() {
               />
               {connected ? 'Live' : 'Syncing'}
             </span>
-            <span className="hidden sm:inline-block text-xs text-[#64748B]">{user?.email}</span>
-            <span className="px-2 py-0.5 text-xs font-medium rounded bg-[#172B4D]/10 text-[#172B4D]">
+            <span className="hidden sm:inline-block text-xs text-[#747B8C]">{user?.email}</span>
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-[#FEF2F2] text-[#DC2626]">
               Admin
             </span>
           </div>
