@@ -1,15 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  CheckCircle2,
-  ExternalLink,
-  ChevronRight,
-  Package,
-  Wallet,
-  Sparkles,
-  Film,
+  Video,
   Image as ImageIcon,
   Layers,
+  Globe,
+  Calendar,
+  ArrowRight,
+  ExternalLink,
+  Package,
+  Wallet,
+  CheckCircle2,
 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
@@ -24,19 +25,58 @@ import {
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 
-function getInitials(name = '') {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('');
-}
-
-function getCategoryIcon(type) {
-  if (type === 'REEL') return Film;
+function getCategoryIcon(type, label = '') {
+  if (label.toLowerCase().includes('google')) return Globe;
+  if (type === 'REEL') return Video;
   if (type === 'STATIC_POST') return ImageIcon;
   return Layers;
+}
+
+function getTodayFormattedIST() {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date());
+}
+
+function CircularProgress({ percent = 0 }) {
+  const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div className="relative w-24 h-24 shrink-0 flex items-center justify-center">
+      <svg className="w-24 h-24 -rotate-90" viewBox="0 0 96 96">
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          fill="none"
+          stroke="#E8EAF2"
+          strokeWidth="8"
+        />
+        <circle
+          cx="48"
+          cy="48"
+          r={radius}
+          fill="none"
+          stroke={clamped >= 100 ? '#16A34A' : '#2457F5'}
+          strokeWidth="8"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          className="transition-all duration-500"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className="text-lg font-bold text-[#171923] leading-none">{clamped}%</span>
+        <span className="text-[10px] text-[#747B8C] mt-0.5">Completed</span>
+      </div>
+    </div>
+  );
 }
 
 export function ClientOverviewPage() {
@@ -141,138 +181,126 @@ export function ClientOverviewPage() {
 
   return (
     <div className="space-y-4">
-      {/* Welcome to Jugarr Profile Card */}
-      <div className="bg-white border border-[#DBDBDB] rounded-xl p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
-            {/* Instagram Gradient Story Ring */}
-            <div className="p-[2.5px] rounded-full bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] shrink-0">
-              <div className="w-13 h-13 rounded-full bg-white p-[2px] flex items-center justify-center">
-                {clientInfo?.logo ? (
-                  <img
-                    src={clientInfo.logo}
-                    alt={clientInfo.businessName}
-                    className="w-full h-full rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full rounded-full bg-[#262626] text-white text-sm font-bold flex items-center justify-center">
-                    {getInitials(clientInfo?.businessName)}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="min-w-0">
-              <div className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#DD2A7B]">
-                <Sparkles className="w-3 h-3" /> Welcome to Jugarr
-              </div>
-              <h1 className="text-base font-bold text-[#262626] truncate">
-                {clientInfo?.businessName}
-              </h1>
-              <p className="text-xs text-[#737373] truncate">Hi, {clientInfo?.contactPerson}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            <select
-              value={month}
-              onChange={(e) => setMonth(Number(e.target.value))}
-              className="h-8 px-2 text-xs bg-[#FAFAFA] border border-[#DBDBDB] rounded-lg text-[#262626] font-medium"
-            >
-              {MONTHS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label.slice(0, 3)}
-                </option>
-              ))}
-            </select>
-            <select
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
-              className="h-8 px-2 text-xs bg-[#FAFAFA] border border-[#DBDBDB] rounded-lg text-[#262626] font-medium"
-            >
-              {[ist.year - 1, ist.year, ist.year + 1].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
+      {/* Welcome Section */}
+      <div className="space-y-2.5 pt-1">
+        <div>
+          <h1 className="text-[22px] font-semibold text-[#171923] leading-snug">
+            Welcome <span className="font-bold">{clientInfo?.contactPerson || clientInfo?.businessName}</span>, here&apos;s
+            <br />
+            how things stand today!
+          </h1>
+          <p className="text-xs text-[#747B8C] mt-1">Today is {getTodayFormattedIST()}</p>
         </div>
 
-        {/* Overall Monthly Progress Strip */}
-        {sub && progress && (
-          <div className="mt-4 pt-3.5 border-t border-[#EFEFEF] space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#262626]">
-                {sub.packageName} · {getMonthLabel(sub.month)}
-              </span>
-              <span className="font-bold text-[#262626]">
-                {progress.summary.overallCompleted}/{progress.summary.overallTarget} ({overallPercent}
-                %)
-              </span>
-            </div>
-            <div className="w-full h-2 bg-[#EFEFEF] rounded-full overflow-hidden">
-              <div
-                className="h-2 rounded-full bg-gradient-to-r from-[#F58529] via-[#DD2A7B] to-[#8134AF] transition-all duration-300"
-                style={{ width: `${Math.min(100, overallPercent)}%` }}
-              />
-            </div>
-            {progress.summary.overallRemaining === 0 && progress.summary.overallTarget > 0 ? (
-              <div className="flex items-center gap-1.5 text-xs text-[#16A34A] font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Your monthly package is fully delivered.
-              </div>
-            ) : (
-              <p className="text-[11px] text-[#737373]">
-                {progress.summary.overallRemaining} deliverable(s) remaining this month
-              </p>
-            )}
-          </div>
-        )}
+        {/* Pill Switcher */}
+        <div className="flex items-center gap-2 pt-1">
+          <span className="px-4 py-1.5 rounded-full bg-[#2457F5] text-white text-xs font-semibold">
+            Overview
+          </span>
+          <Link
+            to="/portal/deliverables"
+            className="px-4 py-1.5 rounded-full bg-white border border-[#E8EAF2] text-[#171923] text-xs font-semibold hover:bg-[#F8FAFC]"
+          >
+            Content
+          </Link>
+        </div>
       </div>
 
+      {/* Monthly Progress Card */}
       {!sub ? (
         <EmptyState
           icon={Package}
           title={`No package for ${getMonthLabel(month)} ${year}`}
-          description="Select another month above to view your past work."
+          description="Select another month to view historical deliverables."
         />
       ) : (
         <>
-          {/* Instagram Story-Style Deliverable Highlights */}
-          {categoryList.length > 0 && (
-            <div className="bg-white border border-[#DBDBDB] rounded-xl p-4">
-              <div className="text-xs font-semibold text-[#737373] uppercase tracking-wider mb-3">
-                Monthly Highlights
+          <div className="bg-gradient-to-br from-white via-white to-[#EEF2FF] border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-[#171923]">Monthly Progress</h2>
+              <div className="inline-flex items-center gap-1.5 bg-white border border-[#E8EAF2] rounded-full px-2.5 py-1 text-xs font-medium text-[#171923]">
+                <Calendar className="w-3.5 h-3.5 text-[#747B8C]" />
+                <select
+                  value={month}
+                  onChange={(e) => setMonth(Number(e.target.value))}
+                  className="bg-transparent focus:outline-none cursor-pointer"
+                >
+                  {MONTHS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label.slice(0, 3)}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  className="bg-transparent focus:outline-none cursor-pointer"
+                >
+                  {[ist.year - 1, ist.year, ist.year + 1].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="flex items-start gap-4 overflow-x-auto pb-1">
+            </div>
+
+            {progress && (
+              <div className="flex items-center gap-5 pt-1">
+                <CircularProgress percent={overallPercent} />
+                <div className="space-y-1">
+                  <div className="text-xl font-bold text-[#171923]">
+                    {progress.summary.overallCompleted} / {progress.summary.overallTarget}
+                  </div>
+                  <div className="text-xs text-[#747B8C]">Deliverables Done</div>
+                  {progress.summary.overallRemaining === 0 && progress.summary.overallTarget > 0 ? (
+                    <div className="inline-flex items-center gap-1 text-xs font-medium text-[#16A34A]">
+                      <CheckCircle2 className="w-3.5 h-3.5" /> Fully delivered
+                    </div>
+                  ) : (
+                    <div className="text-xs font-medium text-[#16A34A]">
+                      {progress.summary.overallRemaining} remaining this month
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* This Month's Deliverables */}
+          {categoryList.length > 0 && (
+            <div className="bg-white border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] space-y-3">
+              <h2 className="text-sm font-semibold text-[#171923]">This Month&apos;s Deliverables</h2>
+              <div className="grid grid-cols-2 gap-2.5">
                 {categoryList.map((cat) => {
+                  const Icon = getCategoryIcon(cat.type, cat.label);
                   const isDone = cat.completed >= cat.target && cat.target > 0;
-                  const Icon = getCategoryIcon(cat.type);
                   return (
                     <div
                       key={cat.label}
-                      className="flex flex-col items-center gap-1.5 min-w-[68px] shrink-0"
+                      className="bg-[#F5F6FC]/70 border border-[#E8EAF2] rounded-xl p-3 space-y-2"
                     >
-                      <div
-                        className={`p-[2.5px] rounded-full ${
-                          isDone
-                            ? 'bg-[#16A34A]'
-                            : cat.completed > 0
-                            ? 'bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF]'
-                            : 'bg-[#DBDBDB]'
-                        }`}
-                      >
-                        <div className="w-14 h-14 rounded-full bg-white flex flex-col items-center justify-center">
-                          <Icon className="w-4 h-4 text-[#262626]" />
-                          <span className="text-[11px] font-bold text-[#262626] mt-0.5">
-                            {cat.completed}/{cat.target}
-                          </span>
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-lg bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-[#171923] leading-none">
+                            {cat.completed} / {cat.target}
+                          </div>
+                          <div className="text-[11px] text-[#747B8C] mt-1 truncate">
+                            {cat.label}
+                          </div>
                         </div>
                       </div>
-                      <span className="text-[11px] font-medium text-[#262626] text-center leading-tight line-clamp-1">
-                        {cat.label}
-                      </span>
+                      <div className="w-full h-1.5 bg-[#E8EAF2] rounded-full overflow-hidden">
+                        <div
+                          className={`h-1.5 rounded-full transition-all duration-300 ${
+                            isDone ? 'bg-[#16A34A]' : 'bg-[#2457F5]'
+                          }`}
+                          style={{ width: `${Math.min(100, cat.progressPercent)}%` }}
+                        />
+                      </div>
                     </div>
                   );
                 })}
@@ -282,24 +310,24 @@ export function ClientOverviewPage() {
 
           {/* Monthly Payment Card */}
           {payment && (payment.monthlyFee > 0 || payment.amountPaid > 0) && (
-            <div className="bg-white border border-[#DBDBDB] rounded-xl p-4 flex items-center justify-between gap-3">
+            <div className="bg-white border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#FAFAFA] border border-[#EFEFEF] flex items-center justify-center shrink-0">
-                  <Wallet className="w-4 h-4 text-[#262626]" />
+                <div className="w-9 h-9 rounded-xl bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-[11px] text-[#737373] font-medium">Monthly Payment</div>
-                  <div className="text-sm font-bold text-[#262626]">
+                  <div className="text-[11px] text-[#747B8C] font-medium">Monthly Payment</div>
+                  <div className="text-sm font-bold text-[#171923]">
                     {formatMoney(payment.amountPaid, payment.currency)} Paid
                     {payment.monthlyFee > 0 && (
-                      <span className="text-xs font-normal text-[#737373]">
+                      <span className="text-xs font-normal text-[#747B8C]">
                         {' '}
                         / {formatMoney(payment.monthlyFee, payment.currency)}
                       </span>
                     )}
                   </div>
                   {payment.paymentNote && (
-                    <div className="text-[11px] text-[#737373] mt-0.5">{payment.paymentNote}</div>
+                    <div className="text-[11px] text-[#747B8C] mt-0.5">{payment.paymentNote}</div>
                   )}
                 </div>
               </div>
@@ -307,10 +335,10 @@ export function ClientOverviewPage() {
                 <span
                   className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
                     payment.paymentStatus === 'PAID'
-                      ? 'bg-[#DCFCE7] text-[#15803D]'
+                      ? 'bg-[#DCFCE7] text-[#16A34A]'
                       : payment.paymentStatus === 'PARTIAL'
-                      ? 'bg-[#FEF3C7] text-[#B45309]'
-                      : 'bg-[#F5F5F5] text-[#737373]'
+                      ? 'bg-[#FEF3C7] text-[#D97706]'
+                      : 'bg-[#F5F6FC] text-[#747B8C]'
                   }`}
                 >
                   {payment.paymentStatus === 'PAID'
@@ -320,7 +348,7 @@ export function ClientOverviewPage() {
                     : 'Unpaid'}
                 </span>
                 {balance > 0 && (
-                  <div className="text-[11px] text-[#737373] mt-1">
+                  <div className="text-[11px] text-[#747B8C] mt-1">
                     Due: {formatMoney(balance, payment.currency)}
                   </div>
                 )}
@@ -328,45 +356,64 @@ export function ClientOverviewPage() {
             </div>
           )}
 
-          {/* Recent Approved Feed */}
-          <div className="bg-white border border-[#DBDBDB] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#EFEFEF] flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#262626]">Recent Delivered Content</h3>
+          {/* Recent Delivered Content */}
+          <div className="bg-white border border-[#E8EAF2] rounded-2xl p-4 shadow-[0_2px_10px_rgba(23,25,35,0.04)] space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[#171923]">Recent Delivered Content</h2>
               <Link
                 to="/portal/deliverables"
-                className="text-xs font-semibold text-[#0095F6] hover:underline inline-flex items-center gap-0.5"
+                className="text-xs font-semibold text-[#2457F5] hover:underline inline-flex items-center gap-1"
               >
-                See all <ChevronRight className="w-3.5 h-3.5" />
+                See all <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
+
             {recent.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#737373]">
-                No approved deliverables yet for this month.
+              <div className="py-5 text-center text-xs text-[#747B8C]">
+                No approved deliverables recorded yet for this month.
               </div>
             ) : (
-              <div className="divide-y divide-[#EFEFEF]">
-                {recent.map((item) => (
-                  <div key={item._id} className="px-4 py-3 flex items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#262626] truncate">
-                        {item.title}
+              <div className="space-y-2.5">
+                {recent.map((item) => {
+                  const Icon = getCategoryIcon(item.type, item.title);
+                  return (
+                    <div
+                      key={item._id}
+                      className="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F5F6FC]/60 border border-[#E8EAF2]"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-[#EEF2FF] text-[#2457F5] flex items-center justify-center shrink-0">
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#171923] truncate">
+                            {item.title}
+                          </div>
+                          <div className="text-[11px] text-[#747B8C] mt-0.5">
+                            {DELIVERABLE_TYPE_LABELS[item.type] || item.type} ·{' '}
+                            {formatDate(item.date)}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-xs text-[#737373] mt-0.5">
-                        {DELIVERABLE_TYPE_LABELS[item.type] || item.type} · {formatDate(item.date)}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="px-2 py-0.5 rounded-full bg-[#DCFCE7] text-[#16A34A] text-[10px] font-semibold">
+                          Approved
+                        </span>
+                        {item.publishedUrl && (
+                          <a
+                            href={item.publishedUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="p-1.5 text-[#747B8C] hover:text-[#2457F5]"
+                            aria-label="Open published post"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        )}
                       </div>
                     </div>
-                    {item.publishedUrl && (
-                      <a
-                        href={item.publishedUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EFEFEF] text-xs font-semibold text-[#262626] hover:bg-[#DBDBDB]"
-                      >
-                        Open <ExternalLink className="w-3 h-3" />
-                      </a>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
