@@ -4,6 +4,7 @@ import { api } from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
+import { PasswordInput } from '../../components/common/PasswordInput';
 
 export function AdminSettingsPage() {
   const { user } = useAuth();
@@ -64,25 +65,23 @@ export function AdminSettingsPage() {
             <label className="block text-xs font-medium text-[#334155] mb-1">
               Current Password
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               value={passwords.currentPassword}
               onChange={(e) => setPasswords((p) => ({ ...p, currentPassword: e.target.value }))}
-              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+              className="h-9 text-sm"
             />
           </div>
           <div>
             <label className="block text-xs font-medium text-[#334155] mb-1">
               New Password (min 8 chars)
             </label>
-            <input
-              type="password"
+            <PasswordInput
               required
               minLength={8}
               value={passwords.newPassword}
               onChange={(e) => setPasswords((p) => ({ ...p, newPassword: e.target.value }))}
-              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+              className="h-9 text-sm"
             />
           </div>
           <Button type="submit" loading={savingPassword}>

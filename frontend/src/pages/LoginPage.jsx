@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Button } from '../components/common/Button';
+import { PasswordInput } from '../components/common/PasswordInput';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
@@ -85,16 +86,13 @@ export function LoginPage() {
 
           <div>
             <label className="block text-xs font-medium text-[#334155] mb-1.5">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="w-full h-10 pl-9 pr-3 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:border-[#172B4D]"
-                {...register('password')}
-              />
-            </div>
+            <PasswordInput
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="h-10 text-sm"
+              iconLeft={<Lock className="w-4 h-4 text-[#94A3B8]" />}
+              {...register('password')}
+            />
             {errors.password && (
               <p className="text-xs text-[#DC2626] mt-1">{errors.password.message}</p>
             )}

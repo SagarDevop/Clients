@@ -24,6 +24,7 @@ import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
+import { PasswordInput } from '../../components/common/PasswordInput';
 
 const createClientSchema = z.object({
   businessName: z.string().min(2, 'Business name is required'),
@@ -470,10 +471,9 @@ export function AdminClientsPage() {
             <label className="block text-xs font-medium text-[#334155] mb-1">
               Initial Password (optional — leave blank to auto-generate)
             </label>
-            <input
-              type="text"
+            <PasswordInput
               placeholder="Min 8 characters or leave blank"
-              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+              className="h-9 text-sm"
               {...createForm.register('initialPassword')}
             />
             {createForm.formState.errors.initialPassword && (
@@ -630,13 +630,12 @@ export function AdminClientsPage() {
             <label className="block text-xs font-medium text-[#334155] mb-1">
               New Password (optional, min 8 chars)
             </label>
-            <input
-              type="text"
+            <PasswordInput
               minLength={8}
               placeholder="Leave blank to auto-generate"
               value={customResetPassword}
               onChange={(e) => setCustomResetPassword(e.target.value)}
-              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md"
+              className="h-9 text-sm"
             />
           </div>
           <div className="flex justify-end gap-2 pt-2">
