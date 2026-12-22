@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Clock, ExternalLink } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS, DELIVERABLE_TYPE_LABELS } from '../../utils/constants';
 import { getCurrentMonthYearIST, formatDate } from '../../utils/formatters';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton';
@@ -14,6 +15,7 @@ export function ClientActivityPage() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const { subscribe, onReconnect } = useWebSocket();
 
   const loadActivity = useCallback(async () => {
     setLoading(true);
@@ -31,12 +33,30 @@ export function ClientActivityPage() {
     loadActivity();
   }, [loadActivity]);
 
+  useEffect(() => {
+    return onReconnect(() => {
+      loadActivity();
+    });
+  }, [onReconnect, loadActivity]);
+
+  useEffect(() => {
+    return subscribe((msg) => {
+      if (
+        msg.event === 'deliverable:approved' ||
+        msg.event === 'deliverable:reverted' ||
+        msg.event === 'story:updated'
+      ) {
+        loadActivity();
+      }
+    });
+  }, [subscribe, loadActivity]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-white">Activity History</h1>
-          <p className="text-xs text-white/85">Chronological timeline of approved deliveries.</p>
+          <h1 className="text-lg font-semibold text-[#172B4D]">Activity History</h1>
+          <p className="text-xs text-[#64748B]">Chronological timeline of approved deliveries.</p>
         </div>
         <div className="flex items-center gap-2">
           <select

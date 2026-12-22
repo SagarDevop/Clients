@@ -19,6 +19,7 @@ import {
   submitStoriesSchema,
   approveStoriesSchema,
   correctStoriesSchema,
+  storySlotActionSchema,
 } from '../../validators/storyValidators.js';
 
 import { getAdminDashboard } from '../../controllers/adminDashboardController.js';
@@ -57,6 +58,7 @@ import {
   submitStoryCount,
   approveStoryCount,
   correctStoryCount,
+  updateStorySlot,
 } from '../../controllers/adminStoryController.js';
 import { listActivityLogs } from '../../controllers/adminActivityController.js';
 
@@ -89,6 +91,7 @@ router.get('/subscriptions/:id', getSubscriptionById);
 router.patch('/subscriptions/:id', validateBody(updateSubscriptionSchema), updateSubscription);
 
 // Stories (attached to subscription)
+router.patch('/subscriptions/:id/stories/slot', validateBody(storySlotActionSchema), updateStorySlot);
 router.patch('/subscriptions/:id/stories/submit', validateBody(submitStoriesSchema), submitStoryCount);
 router.patch('/subscriptions/:id/stories/approve', validateBody(approveStoriesSchema), approveStoryCount);
 router.patch('/subscriptions/:id/stories/correct', validateBody(correctStoriesSchema), correctStoryCount);

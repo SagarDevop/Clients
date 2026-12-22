@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ExternalLink, CheckCircle2 } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS, DELIVERABLE_TYPE_LABELS } from '../../utils/constants';
 import { getCurrentMonthYearIST, formatDate } from '../../utils/formatters';
 import { Badge } from '../../components/common/Badge';
@@ -24,6 +25,7 @@ export function ClientDeliverablesPage() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const { subscribe, onReconnect } = useWebSocket();
 
   const loadDeliverables = useCallback(async () => {
     setLoading(true);
@@ -43,12 +45,33 @@ export function ClientDeliverablesPage() {
     loadDeliverables();
   }, [loadDeliverables]);
 
+  useEffect(() => {
+    return onReconnect(() => {
+      loadDeliverables();
+    });
+  }, [onReconnect, loadDeliverables]);
+
+  useEffect(() => {
+    return subscribe((msg) => {
+      if (msg.event === 'deliverable:approved' && msg.data?.deliverable) {
+        const d = msg.data.deliverable;
+        if (type === 'ALL' || d.type === type) {
+          setItems((prev) =>
+            prev.some((x) => x._id === d._id) ? prev.map((x) => (x._id === d._id ? d : x)) : [d, ...prev]
+          );
+        }
+      } else if (msg.event === 'deliverable:reverted' && msg.data?.deletedId) {
+        setItems((prev) => prev.filter((x) => x._id !== msg.data.deletedId));
+      }
+    });
+  }, [subscribe, type]);
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-white">My Deliverables</h1>
-          <p className="text-xs text-white/85">Approved & published content for your account.</p>
+          <h1 className="text-lg font-semibold text-[#172B4D]">My Deliverables</h1>
+          <p className="text-xs text-[#64748B]">Approved & published content for your account.</p>
         </div>
         <div className="flex items-center gap-2">
           <select

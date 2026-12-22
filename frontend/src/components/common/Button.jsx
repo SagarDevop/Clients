@@ -1,9 +1,9 @@
 const VARIANT_STYLES = {
-  primary: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626]',
-  secondary: 'bg-white text-[#DC2626] border border-[#FECACA] hover:bg-[#FEF2F2]',
-  danger: 'bg-[#991B1B] text-white hover:bg-[#7F1D1D] border border-[#991B1B]',
+  primary: 'bg-[#172B4D] text-white hover:bg-[#1E3A66] border border-[#172B4D]',
+  secondary: 'bg-white text-[#172B4D] border border-[#E2E8F0] hover:bg-[#F8FAFC]',
+  danger: 'bg-[#DC2626] text-white hover:bg-[#B91C1C] border border-[#DC2626]',
   success: 'bg-[#16A34A] text-white hover:bg-[#15803D] border border-[#16A34A]',
-  ghost: 'bg-transparent text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2] border border-transparent',
+  ghost: 'bg-transparent text-[#64748B] hover:text-[#172B4D] hover:bg-[#F1F5F9] border border-transparent',
 };
 
 const SIZE_STYLES = {

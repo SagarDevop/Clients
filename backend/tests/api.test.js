@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import http from 'http';
 import request from 'supertest';
 import mongoose from 'mongoose';
+import WebSocket from 'ws';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
 process.env.NODE_ENV = 'test';
@@ -8,11 +10,14 @@ process.env.JWT_SECRET = 'test-jwt-secret-key-at-least-32-chars-long';
 process.env.COOKIE_SECRET = 'test-cookie-secret';
 
 const { createApp } = await import('../src/app.js');
+const { initWebSocketServer, closeWebSocketServer } = await import('../src/services/wsService.js');
 const { User } = await import('../src/models/User.js');
 const { ActivityLog } = await import('../src/models/ActivityLog.js');
 
 let mongod;
 let app;
+let httpServer;
+let wsPort;
 
 function extractCsrf(res) {
   return res.body?.data?.csrfToken || '';
@@ -43,6 +48,14 @@ describe('Client Portal API Integration Tests', () => {
     });
     await mongoose.connect(mongod.getUri());
     app = createApp();
+    httpServer = http.createServer(app);
+    initWebSocketServer(httpServer);
+    await new Promise((resolve) => {
+      httpServer.listen(0, () => {
+        wsPort = httpServer.address().port;
+        resolve();
+      });
+    });
 
     await User.create({
       email: 'admin@agency.com',
@@ -55,6 +68,10 @@ describe('Client Portal API Integration Tests', () => {
   });
 
   afterAll(async () => {
+    closeWebSocketServer();
+    if (httpServer) {
+      await new Promise((resolve) => httpServer.close(resolve));
+    }
     await mongoose.disconnect();
     if (mongod) await mongod.stop();
   });
@@ -369,6 +386,116 @@ describe('Client Portal API Integration Tests', () => {
     it('records append-only activity logs for admin review', async () => {
       const count = await ActivityLog.countDocuments();
       expect(count).toBeGreaterThan(5);
+    });
+  });
+
+  describe('Grid Slots, Health Check & Real-Time WebSocket Broadcasts', () => {
+    it('serves lightweight /health endpoint without DB queries', async () => {
+      const res = await request(app).get('/health');
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('ok');
+    });
+
+    it('completes specific story & reel slots and prevents duplicate slot completion', async () => {
+      // Complete Story #15 on janSubId (fresh subscription)
+      const storyRes = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${janSubId}/stories/slot`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ slotNumber: 15, action: 'COMPLETE' });
+      expect(storyRes.status).toBe(200);
+      expect(storyRes.body.data.subscription.storyApprovedCount).toBe(1);
+      expect(storyRes.body.data.storySlots).toHaveLength(1);
+      expect(storyRes.body.data.storySlots[0].slotNumber).toBe(15);
+
+      // Duplicate story slot must return 409
+      const dupStory = await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${janSubId}/stories/slot`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ slotNumber: 15, action: 'COMPLETE' });
+      expect(dupStory.status).toBe(409);
+
+      // Quick-deliver Reel #03
+      const reelRes = await adminAgent
+        .post('/api/v1/admin/deliverables/quick-deliver')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          clientId: clientAId,
+          subscriptionId: janSubId,
+          type: 'REEL',
+          slotNumber: 3,
+        });
+      expect(reelRes.status).toBe(201);
+      expect(reelRes.body.data.slotNumber).toBe(3);
+      expect(reelRes.body.data.status).toBe('APPROVED');
+
+      // Duplicate reel slot must return 409
+      const dupReel = await adminAgent
+        .post('/api/v1/admin/deliverables/quick-deliver')
+        .set('x-csrf-token', adminCsrf)
+        .send({
+          clientId: clientAId,
+          subscriptionId: janSubId,
+          type: 'REEL',
+          slotNumber: 3,
+        });
+      expect(dupReel.status).toBe(409);
+    });
+
+    it('rejects unauthenticated WebSocket and broadcasts authorized updates to Admin & owning Client only', async () => {
+      // Unauthenticated WS must close with 1008
+      const unauthCode = await new Promise((resolve) => {
+        const ws = new WebSocket(`ws://127.0.0.1:${wsPort}/ws`);
+        ws.on('close', (code) => resolve(code));
+      });
+      expect(unauthCode).toBe(1008);
+
+      // Login Admin & Client A to get Bearer tokens
+      const adminLogin = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: 'admin@agency.com', password: 'AdminPassword123!' });
+      const adminToken = adminLogin.body.data.token;
+
+      const clientALogin = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: clientAEmail, password: clientAPassword });
+      const clientAToken = clientALogin.body.data.token;
+
+      const adminWs = new WebSocket(`ws://127.0.0.1:${wsPort}/ws?token=${adminToken}`);
+      const clientAWs = new WebSocket(`ws://127.0.0.1:${wsPort}/ws?token=${clientAToken}`);
+
+      const adminEvents = [];
+      const clientAEvents = [];
+
+      await Promise.all([
+        new Promise((res) => {
+          adminWs.on('message', (d) => {
+            const parsed = JSON.parse(d.toString());
+            adminEvents.push(parsed);
+            if (parsed.event === 'ws:connected') res();
+          });
+        }),
+        new Promise((res) => {
+          clientAWs.on('message', (d) => {
+            const parsed = JSON.parse(d.toString());
+            clientAEvents.push(parsed);
+            if (parsed.event === 'ws:connected') res();
+          });
+        }),
+      ]);
+
+      // Trigger a story slot update for Client A
+      await adminAgent
+        .patch(`/api/v1/admin/subscriptions/${janSubId}/stories/slot`)
+        .set('x-csrf-token', adminCsrf)
+        .send({ slotNumber: 16, action: 'COMPLETE' });
+
+      await new Promise((r) => setTimeout(r, 150));
+
+      expect(adminEvents.some((e) => e.event === 'story:updated')).toBe(true);
+      expect(clientAEvents.some((e) => e.event === 'story:updated')).toBe(true);
+
+      adminWs.close();
+      clientAWs.close();
     });
   });
 });

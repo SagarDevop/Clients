@@ -1,5 +1,5 @@
 const VARIANT_CLASSES = {
-  navy: 'bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]',
+  navy: 'bg-[#172B4D]/10 text-[#172B4D] border-[#172B4D]/20',
   slate: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
   success: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
   warning: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]',

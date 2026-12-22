@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useOutletContext } from 'react-router-dom';
-import { KeyRound, LogOut, Building2, Mail, Phone, User, Smartphone, Download } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { KeyRound, LogOut, Building2, Mail, Phone, User } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -9,7 +9,6 @@ import { TableSkeleton } from '../../components/common/LoadingSkeleton';
 
 export function ClientAccountPage() {
   const { logout } = useAuth();
-  const { installPrompt, handleInstall, isStandalone } = useOutletContext() || {};
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -50,8 +49,8 @@ export function ClientAccountPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-lg font-semibold text-white">My Account</h1>
-        <p className="text-xs text-white/85">Your business profile and security settings.</p>
+        <h1 className="text-lg font-semibold text-[#172B4D]">My Account</h1>
+        <p className="text-xs text-[#64748B]">Your business profile and security settings.</p>
       </div>
 
       {/* Business Info (Read-only) */}
@@ -116,29 +115,6 @@ export function ClientAccountPage() {
           </Button>
         </form>
       </div>
-
-      {/* Download Lightweight App */}
-      {!isStandalone && (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-5 space-y-2.5">
-          <div className="flex items-center gap-2">
-            <Smartphone className="w-4 h-4 text-[#DC2626]" />
-            <h2 className="text-sm font-semibold text-[#0F172A]">Install Phone App (Lightweight)</h2>
-          </div>
-          <p className="text-xs text-[#64748B] leading-relaxed">
-            Install Client Portal on your phone home screen for fast, app-like access (under 1 MB).
-          </p>
-          {installPrompt ? (
-            <Button size="sm" onClick={handleInstall}>
-              <Download className="w-3.5 h-3.5" /> Install App
-            </Button>
-          ) : (
-            <p className="text-xs text-[#475569] bg-[#FEF2F2] border border-[#FECACA] rounded-md p-2.5">
-              On Android Chrome: tap menu (⋮) → <strong>Add to Home screen</strong>. On iPhone Safari:
-              tap Share → <strong>Add to Home Screen</strong>.
-            </p>
-          )}
-        </div>
-      )}
 
       {/* Logout */}
       <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 flex items-center justify-between">

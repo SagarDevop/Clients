@@ -45,8 +45,8 @@ export function AdminSettingsPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-xl font-semibold text-white">Settings</h1>
-        <p className="text-xs text-white/85 mt-0.5">
+        <h1 className="text-xl font-semibold text-[#172B4D]">Settings</h1>
+        <p className="text-xs text-[#64748B] mt-0.5">
           Manage your agency admin security and monthly subscription automation.
         </p>
       </div>

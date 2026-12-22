@@ -1,11 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, CalendarRange, Mail, Phone, Building2 } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
-import { formatDate, getMonthLabel, getCurrentMonthYearIST } from '../../utils/formatters';
+import { useWebSocket } from '../../context/WebSocketContext';
+import { getMonthLabel, getCurrentMonthYearIST } from '../../utils/formatters';
 import { MONTHS } from '../../utils/constants';
 import { StatusBadge } from '../../components/common/Badge';
+import { ProgressBar } from '../../components/common/ProgressBar';
+import { Button } from '../../components/common/Button';
+import { Modal } from '../../components/common/Modal';
 import { TableSkeleton } from '../../components/common/LoadingSkeleton';
 import { DeliverableBoxGrid } from '../../components/admin/DeliverableBoxGrid';
 
@@ -15,23 +19,38 @@ export function AdminClientDetailPage() {
   const [month, setMonth] = useState(ist.month);
   const [year, setYear] = useState(ist.year);
 
-  const [data, setData] = useState(null);
-  const [activeSub, setActiveSub] = useState(null);
+  const [client, setClient] = useState(null);
+  const [subscription, setSubscription] = useState(null);
+  const [progress, setProgress] = useState(null);
   const [deliverables, setDeliverables] = useState([]);
+  const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
-  const toast = useToast();
 
-  const loadClientAndDeliverables = useCallback(async () => {
+  const [createSubOpen, setCreateSubOpen] = useState(false);
+  const [newPkgId, setNewPkgId] = useState('');
+  const [creatingSub, setCreatingSub] = useState(false);
+
+  const toast = useToast();
+  const { subscribe, onReconnect } = useWebSocket();
+
+  const loadClientMonth = useCallback(async () => {
     setLoading(true);
     try {
-      const [clientRes, subRes] = await Promise.all([
+      const [clientRes, subRes, pkgRes] = await Promise.all([
         api.get(`/admin/clients/${id}`),
         api.get('/admin/subscriptions', { params: { clientId: id, month, year } }),
+        api.get('/admin/packages', { params: { active: 'true' } }),
       ]);
-      setData(clientRes.data.data);
+
+      setClient(clientRes.data.data.client);
+      setPackages(pkgRes.data.data);
+      if (pkgRes.data.data.length > 0) {
+        setNewPkgId((prev) => prev || pkgRes.data.data[0]._id);
+      }
 
       const sub = subRes.data.data[0] || null;
-      setActiveSub(sub);
+      setSubscription(sub);
+      setProgress(sub?.progress || null);
 
       if (sub) {
         const delivRes = await api.get('/admin/deliverables', {
@@ -49,53 +68,131 @@ export function AdminClientDetailPage() {
   }, [id, month, year, toast]);
 
   useEffect(() => {
-    loadClientAndDeliverables();
-  }, [loadClientAndDeliverables]);
+    loadClientMonth();
+  }, [loadClientMonth]);
 
-  if (loading && !data) return <TableSkeleton rows={5} />;
-  if (!data) return null;
+  // Reconcile state after WebSocket reconnect
+  useEffect(() => {
+    return onReconnect(() => {
+      loadClientMonth();
+    });
+  }, [onReconnect, loadClientMonth]);
 
-  const { client, subscriptions } = data;
+  // Real-time WebSocket updates without full page reload
+  useEffect(() => {
+    return subscribe((msg) => {
+      if (!subscription) return;
+      const subId = subscription._id;
+
+      if (msg.event === 'story:updated' && msg.data?.subscriptionId === subId) {
+        setSubscription((prev) =>
+          prev
+            ? {
+                ...prev,
+                storySubmittedCount: msg.data.storySubmittedCount,
+                storyApprovedCount: msg.data.storyApprovedCount,
+                storyApprovalStatus: msg.data.storyApprovalStatus,
+                storySlots: msg.data.storySlots,
+              }
+            : prev
+        );
+        if (msg.data.progress) setProgress(msg.data.progress);
+      }
+
+      if (
+        (msg.event === 'deliverable:approved' ||
+          msg.event === 'deliverable:reverted' ||
+          msg.event === 'deliverable:updated') &&
+        msg.data?.subscriptionId === subId
+      ) {
+        const incoming = msg.data.deliverable;
+        if (incoming) {
+          setDeliverables((prev) => {
+            const exists = prev.some((d) => d._id === incoming._id);
+            if (exists) {
+              return prev.map((d) => (d._id === incoming._id ? incoming : d));
+            }
+            return [...prev, incoming];
+          });
+        }
+        if (msg.data.progress) setProgress(msg.data.progress);
+      }
+    });
+  }, [subscribe, subscription]);
+
+  const handleLocalDeliverableChange = ({ deliverable, progress: nextProgress }) => {
+    if (deliverable) {
+      setDeliverables((prev) => {
+        const exists = prev.some((d) => d._id === deliverable._id);
+        if (exists) {
+          return prev.map((d) => (d._id === deliverable._id ? deliverable : d));
+        }
+        return [...prev, deliverable];
+      });
+    }
+    if (nextProgress) setProgress(nextProgress);
+  };
+
+  const handleLocalStoryChange = (payload) => {
+    if (payload.subscription) {
+      setSubscription((prev) => ({
+        ...prev,
+        ...payload.subscription,
+        storySlots: payload.storySlots || payload.subscription.storySlots,
+      }));
+    }
+    if (payload.progress) setProgress(payload.progress);
+  };
+
+  const handleCreateSubscription = async () => {
+    if (!newPkgId) return;
+    setCreatingSub(true);
+    try {
+      await api.post('/admin/subscriptions', {
+        clientId: id,
+        packageId: newPkgId,
+        month,
+        year,
+      });
+      toast.success(`Created ${getMonthLabel(month)} ${year} subscription`);
+      setCreateSubOpen(false);
+      loadClientMonth();
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setCreatingSub(false);
+    }
+  };
+
+  if (loading && !client) return <TableSkeleton rows={6} />;
+  if (!client) return null;
+
+  const overallCompleted = progress?.summary?.overallCompleted ?? 0;
+  const overallTarget = progress?.summary?.overallTarget ?? 0;
+  const overallPercent = progress?.summary?.overallProgressPercent ?? 0;
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white border border-[#E2E8F0] rounded-lg p-5">
-        <Link
-          to="/admin/clients"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#DC2626] mb-2"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" /> Back to Clients
-        </Link>
+    <div className="space-y-4">
+      {/* Compact Header */}
+      <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-semibold text-[#0F172A]">{client.businessName}</h1>
+            <Link
+              to="/admin/clients"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#64748B] hover:text-[#172B4D]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Clients
+            </Link>
+            <span className="text-[#CBD5E1]">/</span>
+            <h1 className="text-base font-semibold text-[#172B4D]">{client.businessName}</h1>
             <StatusBadge status={client.status} />
           </div>
-          <Link
-            to={`/admin/deliverables?clientId=${client._id}&month=${month}&year=${year}`}
-            className="text-xs font-medium px-3 py-1.5 rounded-md bg-[#DC2626] text-white hover:bg-[#B91C1C]"
-          >
-            Full Deliverables Table
-          </Link>
-        </div>
-      </div>
 
-      {/* Quick Delivery Box Tracker */}
-      <div className="space-y-3">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-[#0F172A]">
-              Quick Delivery Tracker — {getMonthLabel(month)} {year}
-            </h2>
-            <p className="text-xs text-[#64748B]">
-              Green boxes are delivered. Click any empty box to mark as delivered.
-            </p>
-          </div>
           <div className="flex items-center gap-2">
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#172B4D]"
             >
               {MONTHS.map((m) => (
                 <option key={m.value} value={m.value}>
@@ -106,7 +203,7 @@ export function AdminClientDetailPage() {
             <select
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
-              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md"
+              className="h-8 px-2.5 text-xs bg-white border border-[#E2E8F0] rounded-md text-[#172B4D]"
             >
               {[ist.year - 1, ist.year, ist.year + 1].map((y) => (
                 <option key={y} value={y}>
@@ -117,114 +214,108 @@ export function AdminClientDetailPage() {
           </div>
         </div>
 
-        {activeSub ? (
-          <DeliverableBoxGrid
-            subscription={activeSub}
-            deliverables={deliverables}
-            onUpdated={loadClientAndDeliverables}
-          />
-        ) : (
-          <div className="bg-white border border-[#E2E8F0] rounded-lg p-6 text-center text-xs text-[#64748B]">
-            No subscription found for {getMonthLabel(month)} {year}.{' '}
-            <Link to="/admin/monthly" className="text-[#DC2626] font-medium hover:underline">
-              Create one in Monthly Management
-            </Link>
-            .
+        {subscription && (
+          <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-[#E2E8F0]">
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <span className="font-semibold text-[#172B4D]">
+                {subscription.packageSnapshot?.name}
+              </span>
+              <span className="text-[#64748B]">
+                {getMonthLabel(month)} {year}
+              </span>
+              <span className="text-[#64748B]">
+                Target: <strong className="text-[#172B4D]">{overallTarget}</strong> · Completed:{' '}
+                <strong className="text-[#16A34A]">{overallCompleted}</strong>
+              </span>
+            </div>
+            <div className="flex items-center gap-2.5 min-w-[180px]">
+              <ProgressBar
+                percent={overallPercent}
+                height="h-2"
+                color={overallPercent >= 100 && overallTarget > 0 ? 'bg-[#16A34A]' : 'bg-[#172B4D]'}
+              />
+              <span className="text-xs font-semibold text-[#172B4D] w-9 text-right">
+                {overallPercent}%
+              </span>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Profile Info Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-          <div className="text-xs font-semibold text-[#64748B] uppercase">Contact Details</div>
-          <div className="text-sm font-medium text-[#0F172A]">{client.contactPerson}</div>
-          <div className="flex items-center gap-2 text-xs text-[#475569]">
-            <Mail className="w-3.5 h-3.5 text-[#94A3B8]" /> {client.userId?.email}
-          </div>
-          {client.phone && (
-            <div className="flex items-center gap-2 text-xs text-[#475569]">
-              <Phone className="w-3.5 h-3.5 text-[#94A3B8]" /> {client.phone}
-            </div>
-          )}
-          {client.businessCategory && (
-            <div className="flex items-center gap-2 text-xs text-[#475569]">
-              <Building2 className="w-3.5 h-3.5 text-[#94A3B8]" /> {client.businessCategory}
-            </div>
-          )}
+      {/* Legend */}
+      {subscription && (
+        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#64748B] px-1">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-[#F1F5F9] border border-[#CBD5E1]" /> Incomplete
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-[#FEF3C7] border border-[#F59E0B]" /> Pending Approval
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-[#16A34A] border border-[#15803D]" /> Approved / Completed
+          </span>
         </div>
+      )}
 
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-          <div className="text-xs font-semibold text-[#64748B] uppercase">Default Package</div>
-          <div className="text-sm font-medium text-[#0F172A]">
-            {client.defaultPackageId?.name || 'Unassigned'}
-          </div>
-          {client.defaultPackageId?.deliverables && (
-            <div className="text-xs text-[#64748B]">
-              {client.defaultPackageId.deliverables.reels} Reels ·{' '}
-              {client.defaultPackageId.deliverables.staticPosts} Static ·{' '}
-              {client.defaultPackageId.deliverables.carousels} Carousels ·{' '}
-              {client.defaultPackageId.deliverables.stories} Stories
-            </div>
-          )}
+      {/* Grid-Based Tracker */}
+      {loading ? (
+        <TableSkeleton rows={5} />
+      ) : subscription ? (
+        <DeliverableBoxGrid
+          subscription={subscription}
+          deliverables={deliverables}
+          onLocalDeliverableChange={handleLocalDeliverableChange}
+          onLocalStoryChange={handleLocalStoryChange}
+        />
+      ) : (
+        <div className="bg-white border border-[#E2E8F0] rounded-lg p-8 text-center space-y-3">
+          <p className="text-sm font-medium text-[#172B4D]">
+            No subscription for {getMonthLabel(month)} {year}
+          </p>
+          <p className="text-xs text-[#64748B]">
+            Create a monthly package snapshot to start tracking deliverables for this month.
+          </p>
+          <Button size="sm" onClick={() => setCreateSubOpen(true)}>
+            <Plus className="w-4 h-4" /> Create {getMonthLabel(month)} {year} Subscription
+          </Button>
         </div>
+      )}
 
-        <div className="bg-white border border-[#E2E8F0] rounded-lg p-4 space-y-2">
-          <div className="text-xs font-semibold text-[#64748B] uppercase">Account Timeline</div>
-          <div className="text-xs text-[#475569]">Joined: {formatDate(client.joinedAt)}</div>
-          <div className="text-xs text-[#475569]">
-            Last Login: {client.userId?.lastLoginAt ? formatDate(client.userId.lastLoginAt) : 'Never'}
+      {/* Create Subscription Modal */}
+      <Modal
+        isOpen={createSubOpen}
+        onClose={() => setCreateSubOpen(false)}
+        title={`Create ${getMonthLabel(month)} ${year} Subscription`}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-[#334155] mb-1">
+              Select Package Template
+            </label>
+            <select
+              value={newPkgId}
+              onChange={(e) => setNewPkgId(e.target.value)}
+              className="w-full h-9 px-3 text-sm border border-[#E2E8F0] rounded-md bg-white"
+            >
+              {packages.map((p) => (
+                <option key={p._id} value={p._id}>
+                  {p.name} ({p.deliverables.reels}R / {p.deliverables.staticPosts}P /{' '}
+                  {p.deliverables.carousels}C / {p.deliverables.stories}S)
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setCreateSubOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleCreateSubscription} loading={creatingSub}>
+              Create Subscription
+            </Button>
           </div>
         </div>
-      </div>
-
-      {/* Subscriptions History */}
-      <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#E2E8F0] flex items-center gap-2">
-          <CalendarRange className="w-4 h-4 text-[#DC2626]" />
-          <h2 className="text-sm font-semibold text-[#0F172A]">Monthly Subscriptions History</h2>
-        </div>
-        {subscriptions.length === 0 ? (
-          <div className="p-6 text-center text-xs text-[#64748B]">
-            No monthly subscriptions recorded yet.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase">
-                  <th className="py-2.5 px-4">Period</th>
-                  <th className="py-2.5 px-4">Package Snapshot</th>
-                  <th className="py-2.5 px-4">Targets (R / P / C / S / O)</th>
-                  <th className="py-2.5 px-4">Stories (App / Sub)</th>
-                  <th className="py-2.5 px-4">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
-                {subscriptions.map((s) => (
-                  <tr key={s._id} className="hover:bg-[#F8FAFC]">
-                    <td className="py-3 px-4 font-medium text-[#0F172A]">
-                      {getMonthLabel(s.month)} {s.year}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#334155]">{s.packageSnapshot?.name}</td>
-                    <td className="py-3 px-4 text-xs text-[#475569]">
-                      {s.packageSnapshot?.reels} / {s.packageSnapshot?.staticPosts} /{' '}
-                      {s.packageSnapshot?.carousels} / {s.packageSnapshot?.stories} /{' '}
-                      {s.packageSnapshot?.other}
-                    </td>
-                    <td className="py-3 px-4 text-xs text-[#475569]">
-                      {s.storyApprovedCount} / {s.storySubmittedCount}
-                    </td>
-                    <td className="py-3 px-4">
-                      <StatusBadge status={s.subscriptionStatus} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      </Modal>
     </div>
   );
 }

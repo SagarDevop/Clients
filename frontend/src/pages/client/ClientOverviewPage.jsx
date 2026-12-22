@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, ExternalLink, ArrowRight, Package } from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 import { MONTHS, DELIVERABLE_TYPE_LABELS } from '../../utils/constants';
 import { getCurrentMonthYearIST, getMonthLabel, formatDate } from '../../utils/formatters';
 import { StatusBadge } from '../../components/common/Badge';
@@ -17,6 +18,7 @@ export function ClientOverviewPage() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const toast = useToast();
+  const { subscribe, onReconnect } = useWebSocket();
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -33,6 +35,49 @@ export function ClientOverviewPage() {
   useEffect(() => {
     loadOverview();
   }, [loadOverview]);
+
+  useEffect(() => {
+    return onReconnect(() => {
+      loadOverview();
+    });
+  }, [onReconnect, loadOverview]);
+
+  useEffect(() => {
+    return subscribe((msg) => {
+      if (!data?.subscription) return;
+      const subId = data.subscription._id;
+
+      if (msg.event === 'story:updated' && msg.data?.subscriptionId === subId) {
+        setData((prev) => {
+          if (!prev?.progress) return prev;
+          return {
+            ...prev,
+            progress: {
+              ...prev.progress,
+              categories: {
+                ...prev.progress.categories,
+                stories: {
+                  ...prev.progress.categories.stories,
+                  ...msg.data.storiesProgress,
+                },
+              },
+              summary: {
+                ...prev.progress.summary,
+                ...msg.data.overallSummary,
+              },
+            },
+          };
+        });
+      }
+
+      if (
+        (msg.event === 'deliverable:approved' || msg.event === 'deliverable:reverted') &&
+        msg.data?.subscriptionId === subId
+      ) {
+        loadOverview();
+      }
+    });
+  }, [subscribe, data?.subscription, loadOverview]);
 
   if (loading && !data) {
     return <CardSkeleton count={4} />;
@@ -52,8 +97,8 @@ export function ClientOverviewPage() {
       {/* Welcome & Month Selector */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-xs text-white/85">Welcome back, {clientInfo?.contactPerson}</p>
-          <h1 className="text-lg font-semibold text-white">{clientInfo?.businessName}</h1>
+          <p className="text-xs text-[#64748B]">Welcome back, {clientInfo?.contactPerson}</p>
+          <h1 className="text-lg font-semibold text-[#172B4D]">{clientInfo?.businessName}</h1>
         </div>
         <div className="flex items-center gap-2">
           <select

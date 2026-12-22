@@ -55,6 +55,12 @@ export function createApp() {
   }
 
   app.use(verifyCsrf);
+
+  // Lightweight root health endpoint for external uptime monitors (no DB query, no secrets)
+  app.get('/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   app.use('/api/v1', v1Routes);
 
   app.use(notFoundHandler);

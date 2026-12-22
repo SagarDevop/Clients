@@ -3,6 +3,7 @@ import { Package } from '../models/Package.js';
 import { MonthlySubscription } from '../models/MonthlySubscription.js';
 import { Deliverable } from '../models/Deliverable.js';
 import { calculateSubscriptionProgress } from '../services/progressService.js';
+import { getEffectiveStorySlots } from '../services/storySlotService.js';
 import {
   buildPackageSnapshot,
   ensureMonthlySubscription,
@@ -71,7 +72,7 @@ export const listSubscriptions = asyncHandler(async (req, res) => {
   const enriched = await Promise.all(
     subscriptions.map(async (sub) => {
       const progress = await calculateSubscriptionProgress(sub, bySub.get(sub._id.toString()) || []);
-      return { ...sub, progress };
+      return { ...sub, storySlots: getEffectiveStorySlots(sub), progress };
     })
   );
 
@@ -99,7 +100,7 @@ export const getSubscriptionById = asyncHandler(async (req, res) => {
   res.status(200).json({
     success: true,
     data: {
-      subscription,
+      subscription: { ...subscription, storySlots: getEffectiveStorySlots(subscription) },
       progress,
       deliverables,
     },

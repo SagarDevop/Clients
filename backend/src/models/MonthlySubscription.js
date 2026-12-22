@@ -12,6 +12,15 @@ const packageSnapshotSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const storySlotSchema = new mongoose.Schema(
+  {
+    slotNumber: { type: Number, required: true, min: 1 },
+    status: { type: String, enum: ['PENDING', 'APPROVED'], required: true },
+    updatedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const monthlySubscriptionSchema = new mongoose.Schema(
   {
     clientId: {
@@ -50,6 +59,10 @@ const monthlySubscriptionSchema = new mongoose.Schema(
       type: Number,
       min: 0,
       default: 0,
+    },
+    storySlots: {
+      type: [storySlotSchema],
+      default: [],
     },
     storyApprovalStatus: {
       type: String,

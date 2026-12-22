@@ -1,17 +1,27 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Search, KeyRound, Edit2, UserX, UserCheck, Users, Copy } from 'lucide-react';
+import {
+  Plus,
+  Search,
+  KeyRound,
+  Edit2,
+  UserX,
+  UserCheck,
+  Users,
+  Copy,
+  ArrowRight,
+} from 'lucide-react';
 import { api } from '../../api/axios';
 import { useToast } from '../../context/ToastContext';
-import { formatDate } from '../../utils/formatters';
 import { Button } from '../../components/common/Button';
 import { StatusBadge } from '../../components/common/Badge';
+import { ProgressBar } from '../../components/common/ProgressBar';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
-import { TableSkeleton } from '../../components/common/LoadingSkeleton';
+import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 
 const createClientSchema = z.object({
@@ -32,7 +42,17 @@ const editClientSchema = z.object({
   defaultPackageId: z.string().optional(),
 });
 
+function getInitials(name = '') {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('');
+}
+
 export function AdminClientsPage() {
+  const navigate = useNavigate();
   const [clients, setClients] = useState([]);
   const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -92,7 +112,8 @@ export function AdminClientsPage() {
     }
   };
 
-  const openEdit = (client) => {
+  const openEdit = (e, client) => {
+    e.stopPropagation();
     setEditingClient(client);
     editForm.reset({
       businessName: client.businessName,
@@ -130,7 +151,8 @@ export function AdminClientsPage() {
     }
   };
 
-  const handleResetPassword = async (client) => {
+  const handleResetPassword = async (e, client) => {
+    e.stopPropagation();
     try {
       const res = await api.post(`/admin/clients/${client._id}/reset-password`, {});
       setCredentialsModal({
@@ -152,9 +174,9 @@ export function AdminClientsPage() {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-white">Clients</h1>
-          <p className="text-xs text-white/85 mt-0.5">
-            Manage agency client accounts, assigned packages, and portal credentials.
+          <h1 className="text-xl font-semibold text-[#172B4D]">Clients</h1>
+          <p className="text-xs text-[#64748B] mt-0.5">
+            Select a client to open their monthly grid tracker.
           </p>
         </div>
         <Button onClick={() => setCreateOpen(true)}>
@@ -185,9 +207,9 @@ export function AdminClientsPage() {
         </select>
       </div>
 
-      {/* Table */}
+      {/* Client Cards Grid */}
       {loading ? (
-        <TableSkeleton rows={5} />
+        <CardSkeleton count={6} />
       ) : clients.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -200,81 +222,99 @@ export function AdminClientsPage() {
           }
         />
       ) : (
-        <div className="bg-white border border-[#E2E8F0] rounded-lg overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-semibold text-[#64748B] uppercase tracking-wider">
-                <th className="py-2.5 px-4">Business Name</th>
-                <th className="py-2.5 px-4">Contact</th>
-                <th className="py-2.5 px-4">Package</th>
-                <th className="py-2.5 px-4">Status</th>
-                <th className="py-2.5 px-4">Joined</th>
-                <th className="py-2.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-sm">
-              {clients.map((c) => (
-                <tr key={c._id} className="hover:bg-[#F8FAFC]">
-                  <td className="py-3 px-4">
-                    <Link
-                      to={`/admin/clients/${c._id}`}
-                      className="font-medium text-[#172B4D] hover:underline"
-                    >
-                      {c.businessName}
-                    </Link>
-                    {c.businessCategory && (
-                      <div className="text-xs text-[#64748B]">{c.businessCategory}</div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {clients.map((c) => {
+            const summary = c.currentMonthSummary;
+            const percent = summary?.overallProgressPercent ?? 0;
+            const completed = summary?.overallCompleted ?? 0;
+            const target = summary?.overallTarget ?? 0;
+            const packageName =
+              summary?.packageName || c.defaultPackageId?.name || 'Unassigned';
+
+            return (
+              <div
+                key={c._id}
+                onClick={() => navigate(`/admin/clients/${c._id}`)}
+                className="bg-white border border-[#E2E8F0] hover:border-[#172B4D] rounded-lg p-4 flex flex-col justify-between gap-3 cursor-pointer transition-colors"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {c.logo ? (
+                      <img
+                        src={c.logo}
+                        alt={c.businessName}
+                        className="w-10 h-10 rounded-md object-cover border border-[#E2E8F0] shrink-0"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-md bg-[#172B4D] text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                        {getInitials(c.businessName)}
+                      </div>
                     )}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="text-[#0F172A]">{c.contactPerson}</div>
-                    <div className="text-xs text-[#64748B]">
-                      {c.userId?.email} {c.phone ? `· ${c.phone}` : ''}
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-semibold text-[#172B4D] truncate">
+                        {c.businessName}
+                      </h3>
+                      <p className="text-xs text-[#64748B] truncate">{packageName}</p>
                     </div>
-                  </td>
-                  <td className="py-3 px-4 text-xs text-[#334155]">
-                    {c.defaultPackageId?.name || 'Unassigned'}
-                  </td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={c.status} />
-                  </td>
-                  <td className="py-3 px-4 text-xs text-[#64748B]">{formatDate(c.joinedAt)}</td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(c)}
-                        className="p-1.5 text-[#64748B] hover:text-[#172B4D] rounded hover:bg-[#F1F5F9]"
-                        title="Edit client"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleResetPassword(c)}
-                        className="p-1.5 text-[#64748B] hover:text-[#172B4D] rounded hover:bg-[#F1F5F9]"
-                        title="Reset password"
-                      >
-                        <KeyRound className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStatusTarget(c)}
-                        className="p-1.5 text-[#64748B] hover:text-[#DC2626] rounded hover:bg-[#F1F5F9]"
-                        title={c.status === 'active' ? 'Deactivate client' : 'Activate client'}
-                      >
-                        {c.status === 'active' ? (
-                          <UserX className="w-4 h-4" />
-                        ) : (
-                          <UserCheck className="w-4 h-4 text-[#16A34A]" />
-                        )}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                  </div>
+                  <StatusBadge status={c.status} />
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-[#E2E8F0]">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-[#64748B]">Monthly Progress</span>
+                    <span className="font-semibold text-[#172B4D]">
+                      {completed} / {target} ({percent}%)
+                    </span>
+                  </div>
+                  <ProgressBar
+                    percent={percent}
+                    height="h-1.5"
+                    color={percent >= 100 && target > 0 ? 'bg-[#16A34A]' : 'bg-[#172B4D]'}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => openEdit(e, c)}
+                      className="p-1.5 text-[#64748B] hover:text-[#172B4D] rounded hover:bg-[#F1F5F9]"
+                      title="Edit client"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleResetPassword(e, c)}
+                      className="p-1.5 text-[#64748B] hover:text-[#172B4D] rounded hover:bg-[#F1F5F9]"
+                      title="Reset password"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStatusTarget(c);
+                      }}
+                      className="p-1.5 text-[#64748B] hover:text-[#DC2626] rounded hover:bg-[#F1F5F9]"
+                      title={c.status === 'active' ? 'Deactivate client' : 'Activate client'}
+                    >
+                      {c.status === 'active' ? (
+                        <UserX className="w-3.5 h-3.5" />
+                      ) : (
+                        <UserCheck className="w-3.5 h-3.5 text-[#16A34A]" />
+                      )}
+                    </button>
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#172B4D]">
+                    Open Tracker <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -450,7 +490,7 @@ export function AdminClientsPage() {
         </form>
       </Modal>
 
-      {/* Credentials Display Modal */}
+      {/* Credentials Modal */}
       <Modal
         isOpen={Boolean(credentialsModal)}
         onClose={() => setCredentialsModal(null)}
@@ -487,7 +527,7 @@ export function AdminClientsPage() {
         </div>
       </Modal>
 
-      {/* Activate / Deactivate Confirm Dialog */}
+      {/* Status Confirm Dialog */}
       <ConfirmDialog
         isOpen={Boolean(statusTarget)}
         onClose={() => setStatusTarget(null)}

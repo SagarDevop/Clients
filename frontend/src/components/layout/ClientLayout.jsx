@@ -1,7 +1,7 @@
-import { useState, useEffect } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutGrid, CheckCircle2, Clock, User, Download } from 'lucide-react';
+import { LayoutGrid, CheckCircle2, Clock, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useWebSocket } from '../../context/WebSocketContext';
 
 const CLIENT_NAV = [
   { to: '/portal', label: 'Overview', icon: LayoutGrid, end: true },
@@ -12,87 +12,55 @@ const CLIENT_NAV = [
 
 export function ClientLayout() {
   const { client } = useAuth();
-  const [installPrompt, setInstallPrompt] = useState(null);
-  const [isStandalone, setIsStandalone] = useState(false);
-
-  useEffect(() => {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    setIsStandalone(standalone);
-
-    const handler = (e) => {
-      e.preventDefault();
-      setInstallPrompt(e);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const handleInstall = async () => {
-    if (!installPrompt) return;
-    installPrompt.prompt();
-    const result = await installPrompt.userChoice;
-    if (result.outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
-  };
+  const { connected } = useWebSocket();
 
   return (
-    <div className="min-h-screen bg-[#DC2626] flex flex-col pb-20 md:pb-8">
-      {/* Top Header */}
-      <header className="bg-white border-b border-[#FECACA] sticky top-0 z-20">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col pb-20 md:pb-8">
+      <header className="bg-white border-b border-[#E2E8F0] sticky top-0 z-20">
+        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-sm font-semibold text-[#DC2626] truncate">
-              {client?.businessName || 'Client Portal'}
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-semibold text-[#172B4D] truncate">
+                {client?.businessName || 'Client Portal'}
+              </span>
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  connected ? 'bg-[#16A34A]' : 'bg-[#D97706]'
+                }`}
+                title={connected ? 'Live updates active' : 'Reconnecting...'}
+              />
             </div>
             <div className="text-[11px] text-[#64748B] truncate">
               Delivery & Progress Portal
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {installPrompt && !isStandalone && (
-              <button
-                type="button"
-                onClick={handleInstall}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-[#DC2626] text-white text-xs font-medium hover:bg-[#B91C1C] cursor-pointer"
+          <nav className="hidden md:flex items-center gap-1">
+            {CLIENT_NAV.map(({ to, label, end }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  `px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-[#172B4D] text-white'
+                      : 'text-[#64748B] hover:text-[#172B4D] hover:bg-[#F1F5F9]'
+                  }`
+                }
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Install App</span>
-              </button>
-            )}
-
-            {/* Desktop Navigation */}
-            <nav className="hidden md:flex items-center gap-1">
-              {CLIENT_NAV.map(({ to, label, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  className={({ isActive }) =>
-                    `px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
-                      isActive
-                        ? 'bg-[#DC2626] text-white'
-                        : 'text-[#64748B] hover:text-[#DC2626] hover:bg-[#FEF2F2]'
-                    }`
-                  }
-                >
-                  {label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
+                {label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
       </header>
 
-      {/* Main Centered Content */}
       <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-5">
-        <Outlet context={{ installPrompt, handleInstall, isStandalone }} />
+        <Outlet />
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#FECACA] grid grid-cols-4 h-16">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E8F0] grid grid-cols-4 h-16">
         {CLIENT_NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -100,7 +68,7 @@ export function ClientLayout() {
             end={end}
             className={({ isActive }) =>
               `flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
-                isActive ? 'text-[#DC2626]' : 'text-[#64748B]'
+                isActive ? 'text-[#172B4D]' : 'text-[#64748B]'
               }`
             }
           >

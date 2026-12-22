@@ -4,6 +4,8 @@ import { Client } from '../models/Client.js';
 import { Package } from '../models/Package.js';
 import { MonthlySubscription } from '../models/MonthlySubscription.js';
 import { ensureMonthlySubscription } from '../services/subscriptionService.js';
+import { calculateSubscriptionProgress } from '../services/progressService.js';
+import { Deliverable } from '../models/Deliverable.js';
 import { recordActivity } from '../services/activityLogService.js';
 import { getCurrentISTDateParts } from '../utils/dateUtils.js';
 import { generateInitialPassword } from '../utils/passwordUtils.js';
@@ -187,9 +189,50 @@ export const listClients = asyncHandler(async (req, res) => {
     Client.countDocuments(filter),
   ]);
 
+  const { month, year } = getCurrentISTDateParts();
+  const clientIds = clients.map((c) => c._id);
+  const currentSubs = await MonthlySubscription.find({
+    clientId: { $in: clientIds },
+    month,
+    year,
+  }).lean();
+  const subIds = currentSubs.map((s) => s._id);
+  const subDeliverables = await Deliverable.find({ subscriptionId: { $in: subIds } })
+    .select('subscriptionId type status')
+    .lean();
+
+  const delivBySub = new Map();
+  for (const d of subDeliverables) {
+    const k = d.subscriptionId.toString();
+    if (!delivBySub.has(k)) delivBySub.set(k, []);
+    delivBySub.get(k).push(d);
+  }
+  const subByClient = new Map(currentSubs.map((s) => [s.clientId.toString(), s]));
+
+  const enrichedClients = await Promise.all(
+    clients.map(async (c) => {
+      const sub = subByClient.get(c._id.toString());
+      if (!sub) {
+        return { ...c, currentMonthSummary: null };
+      }
+      const progress = await calculateSubscriptionProgress(sub, delivBySub.get(sub._id.toString()) || []);
+      return {
+        ...c,
+        currentMonthSummary: {
+          month,
+          year,
+          packageName: sub.packageSnapshot?.name || c.defaultPackageId?.name || 'Unassigned',
+          overallCompleted: progress.summary.overallCompleted,
+          overallTarget: progress.summary.overallTarget,
+          overallProgressPercent: progress.summary.overallProgressPercent,
+        },
+      };
+    })
+  );
+
   res.status(200).json({
     success: true,
-    data: clients,
+    data: enrichedClients,
     pagination: {
       page,
       limit,

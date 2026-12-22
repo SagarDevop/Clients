@@ -15,6 +15,7 @@ export const createDeliverableSchema = z.object({
   clientId: z.string().min(1, 'Client ID is required'),
   subscriptionId: z.string().min(1, 'Subscription ID is required'),
   type: z.enum(DELIVERABLE_TYPES),
+  slotNumber: z.coerce.number().int().min(1).max(5000).nullable().optional(),
   title: z.string().trim().min(2, 'Title is required').max(200),
   description: z.string().trim().max(2000).optional().default(''),
   scheduledDate: z.string().datetime({ offset: true }).or(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).nullable().optional(),
@@ -40,7 +41,9 @@ export const quickDeliverSchema = z.object({
   clientId: z.string().min(1, 'Client ID is required'),
   subscriptionId: z.string().min(1, 'Subscription ID is required'),
   type: z.enum(DELIVERABLE_TYPES),
+  slotNumber: z.coerce.number().int().min(1).max(5000).optional(),
   title: z.string().trim().max(200).optional().default(''),
+  scheduledDate: z.string().nullable().optional(),
   publishedDate: z.string().optional(),
   publishedUrl: optionalUrl,
 });
