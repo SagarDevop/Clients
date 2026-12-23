@@ -31,6 +31,84 @@ const QUICK_PROMPTS = [
   "Make today's priority schedule",
 ];
 
+function renderInlineMarkdown(text) {
+  const parts = [];
+  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(
+        <strong key={match.index} className="font-semibold text-[#171923]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(
+        <em key={match.index} className="italic">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts;
+}
+
+function FormattedText({ text = '', isUser = false }) {
+  if (isUser) {
+    return <span className="whitespace-pre-wrap">{text}</span>;
+  }
+
+  const lines = String(text).split('\n');
+  return (
+    <div className="space-y-1.5">
+      {lines.map((rawLine, idx) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={idx} className="h-1" />;
+
+        const bulletMatch = line.match(/^[-*•]\s+(.*)$/);
+        if (bulletMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2">
+              <span className="text-[#DC2626] font-bold leading-5">•</span>
+              <span className="flex-1 leading-relaxed">
+                {renderInlineMarkdown(bulletMatch[1])}
+              </span>
+            </div>
+          );
+        }
+
+        const numMatch = line.match(/^(\d+\.)\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={idx} className="flex items-start gap-2">
+              <span className="text-[#DC2626] font-semibold">{numMatch[1]}</span>
+              <span className="flex-1 leading-relaxed">
+                {renderInlineMarkdown(numMatch[2])}
+              </span>
+            </div>
+          );
+        }
+
+        return (
+          <p key={idx} className="leading-relaxed">
+            {renderInlineMarkdown(line)}
+          </p>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AdminDailyPlannerPage() {
   const toast = useToast();
   const { subscribe, onReconnect } = useWebSocket();
@@ -239,9 +317,9 @@ export function AdminDailyPlannerPage() {
                   {aiBrief.source === 'gemini' ? 'Gemini AI' : 'Calculated'}
                 </span>
               </div>
-              <p className="text-xs text-[#171923] leading-relaxed whitespace-pre-wrap">
-                {aiBrief.text}
-              </p>
+              <div className="text-xs text-[#171923]">
+                <FormattedText text={aiBrief.text} />
+              </div>
             </div>
           )}
 
@@ -334,13 +412,13 @@ export function AdminDailyPlannerPage() {
                 className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl text-xs ${
                     m.role === 'user'
                       ? 'bg-[#DC2626] text-white rounded-br-sm'
                       : 'bg-[#F5F6FC] text-[#171923] border border-[#E8EAF2] rounded-bl-sm'
                   }`}
                 >
-                  {m.text}
+                  <FormattedText text={m.text} isUser={m.role === 'user'} />
                 </div>
               </div>
             ))}
@@ -355,7 +433,7 @@ export function AdminDailyPlannerPage() {
           </div>
 
           {/* Quick Prompt Chips */}
-          <div className="px-3 py-2 border-t border-[#E8EAF2] flex items-center gap-1.5 overflow-x-auto">
+          <div className="px-3 py-2 border-t border-[#E8EAF2] flex flex-wrap items-center gap-1.5">
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
