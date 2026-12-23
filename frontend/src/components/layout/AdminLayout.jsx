@@ -7,6 +7,7 @@ import {
   CalendarRange,
   History,
   Settings,
+  Sparkles,
   LogOut,
   Menu,
   X,
@@ -17,6 +18,7 @@ import { useWebSocket } from '../../context/WebSocketContext';
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/daily-planner', label: 'Daily Planner', icon: Sparkles },
   { to: '/admin/clients', label: 'Clients', icon: Users },
   { to: '/admin/packages', label: 'Packages', icon: Package },
   { to: '/admin/monthly', label: 'Monthly Management', icon: CalendarRange },

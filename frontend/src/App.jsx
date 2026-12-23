@@ -7,6 +7,7 @@ import { ProtectedRoute } from './components/common/ProtectedRoute';
 import { LoginPage } from './pages/LoginPage';
 import { AdminLayout } from './components/layout/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminDailyPlannerPage } from './pages/admin/AdminDailyPlannerPage';
 import { AdminClientsPage } from './pages/admin/AdminClientsPage';
 import { AdminClientDetailPage } from './pages/admin/AdminClientDetailPage';
 import { AdminPackagesPage } from './pages/admin/AdminPackagesPage';
@@ -39,6 +40,7 @@ export function App() {
                 }
               >
                 <Route index element={<AdminDashboardPage />} />
+                <Route path="daily-planner" element={<AdminDailyPlannerPage />} />
                 <Route path="clients" element={<AdminClientsPage />} />
                 <Route path="clients/:id" element={<AdminClientDetailPage />} />
                 <Route path="packages" element={<AdminPackagesPage />} />

@@ -575,5 +575,22 @@ describe('Client Portal API Integration Tests', () => {
       expect(reviewRes.status).toBe(200);
       expect(reviewRes.body.data.status).toBe('REVIEWED');
     });
+
+    it('computes real-time Daily Planner targets and blocks client access', async () => {
+      const clientForbidden = await clientAAgent.get('/api/v1/admin/daily-planner?skipAi=true');
+      expect(clientForbidden.status).toBe(403);
+
+      const plannerRes = await adminAgent.get('/api/v1/admin/daily-planner?skipAi=true');
+      expect(plannerRes.status).toBe(200);
+      expect(plannerRes.body.data.planner.meta.daysRemaining).toBeGreaterThanOrEqual(1);
+      expect(plannerRes.body.data.planner.summary.activeClients).toBeGreaterThanOrEqual(1);
+
+      const chatRes = await adminAgent
+        .post('/api/v1/admin/daily-planner/chat')
+        .set('x-csrf-token', adminCsrf)
+        .send({ message: 'What is pending today?' });
+      expect(chatRes.status).toBe(200);
+      expect(chatRes.body.data.reply).toBeTruthy();
+    });
   });
 });

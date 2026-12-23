@@ -11,4 +11,5 @@ export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
   jwtExpiresIn: '7d',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
 };

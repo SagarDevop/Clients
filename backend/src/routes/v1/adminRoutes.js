@@ -68,6 +68,7 @@ import {
 } from '../../controllers/adminStoryController.js';
 import { listActivityLogs } from '../../controllers/adminActivityController.js';
 import { listFeedback, markFeedbackReviewed } from '../../controllers/adminFeedbackController.js';
+import { getDailyPlanner, chatDailyPlanner } from '../../controllers/adminPlannerController.js';
 
 const router = Router();
 
@@ -121,5 +122,9 @@ router.get('/activity-logs', listActivityLogs);
 // Client Feedback
 router.get('/feedback', listFeedback);
 router.patch('/feedback/:id/review', markFeedbackReviewed);
+
+// Daily Planner & AI Assistant
+router.get('/daily-planner', getDailyPlanner);
+router.post('/daily-planner/chat', chatDailyPlanner);
 
 export default router;
